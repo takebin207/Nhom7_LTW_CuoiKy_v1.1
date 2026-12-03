@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
+import type { ApiError } from '../types';
 
 /*
   Goi API khi component mount hoac khi deps thay doi.
   const { data, loading, error, refetch } = useFetch(() => userApi.getAll(params), [params]);
 */
-const useFetch = (fetcher, deps = []) => {
-  const [data, setData] = useState(null);
+const useFetch = <T>(fetcher: () => Promise<T>, deps: DependencyList = []) => {
+  const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<ApiError | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   // luu fetcher moi nhat vao ref de khong phai dua no vao deps
   const fetcherRef = useRef(fetcher);
-  fetcherRef.current = fetcher;
+  useEffect(() => {
+    fetcherRef.current = fetcher;
+  });
 
   useEffect(() => {
     let ignore = false; // tranh set state khi request cu tra ve muon
@@ -24,7 +27,7 @@ const useFetch = (fetcher, deps = []) => {
         const res = await fetcherRef.current();
         if (!ignore) setData(res);
       } catch (err) {
-        if (!ignore) setError(err);
+        if (!ignore) setError(err as ApiError);
       } finally {
         if (!ignore) setLoading(false);
       }

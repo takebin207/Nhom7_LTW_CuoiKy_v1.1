@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 // tra ve value sau khi nguoi dung ngung go `delay` ms
-const useDebounce = (value, delay = 500) => {
+const useDebounce = <T>(value: T, delay = 500) => {
   const [debounced, setDebounced] = useState(value);
 
   useEffect(() => {

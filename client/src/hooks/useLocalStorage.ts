@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 
 // giong useState nhung tu luu vao localStorage
-const useLocalStorage = (key, initialValue) => {
-  const [value, setValue] = useState(() => {
+const useLocalStorage = <T>(key: string, initialValue: T) => {
+  const [value, setValue] = useState<T>(() => {
     try {
       const saved = localStorage.getItem(key);
-      return saved !== null ? JSON.parse(saved) : initialValue;
+      return saved !== null ? (JSON.parse(saved) as T) : initialValue;
     } catch {
       return initialValue;
     }
@@ -15,7 +15,7 @@ const useLocalStorage = (key, initialValue) => {
     localStorage.setItem(key, JSON.stringify(value));
   }, [key, value]);
 
-  return [value, setValue];
+  return [value, setValue] as const;
 };
 
 export default useLocalStorage;

@@ -1,10 +1,20 @@
-import { createContext, useCallback, useEffect, useState } from 'react';
-import authApi from '../api/authApi';
+import { createContext, useCallback, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import authApi, { type RegisterData } from '../api/authApi';
+import type { User } from '../types';
 
-export const AuthContext = createContext(null);
+export interface AuthContextValue {
+  user: User | null;
+  checking: boolean;
+  login: (email: string, password: string) => Promise<User>;
+  register: (data: RegisterData) => Promise<User>;
+  logout: () => void;
+  setUser: Dispatch<SetStateAction<User | null>>;
+}
 
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+export const AuthContext = createContext<AuthContextValue | null>(null);
+
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [user, setUser] = useState<User | null>(null);
   // dang kiem tra token luc moi vao trang -> chua biet da dang nhap hay chua
   const [checking, setChecking] = useState(() => Boolean(localStorage.getItem('token')));
 
@@ -30,21 +40,21 @@ export const AuthProvider = ({ children }) => {
     return () => window.removeEventListener('auth:logout', logout);
   }, [logout]);
 
-  const login = async (email, password) => {
+  const login = async (email: string, password: string) => {
     const res = await authApi.login({ email, password });
     localStorage.setItem('token', res.token);
     setUser(res.user);
     return res.user;
   };
 
-  const register = async (data) => {
+  const register = async (data: RegisterData) => {
     const res = await authApi.register(data);
     localStorage.setItem('token', res.token);
     setUser(res.user);
     return res.user;
   };
 
-  const value = { user, checking, login, register, logout, setUser };
+  const value: AuthContextValue = { user, checking, login, register, logout, setUser };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
