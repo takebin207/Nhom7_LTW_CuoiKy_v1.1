@@ -1,10 +1,16 @@
-const Pagination = ({ page, totalPages, onChange }) => {
+interface PaginationProps {
+  page: number;
+  totalPages: number;
+  onChange: (page: number) => void;
+}
+
+const Pagination = ({ page, totalPages, onChange }: PaginationProps) => {
   if (totalPages <= 1) return null;
 
   // hien toi da 5 so trang quanh trang hien tai
   const start = Math.max(1, Math.min(page - 2, totalPages - 4));
   const end = Math.min(totalPages, start + 4);
-  const pages = [];
+  const pages: number[] = [];
   for (let i = start; i <= end; i++) pages.push(i);
 
   const btn = 'min-w-9 rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40';

@@ -1,3 +1,5 @@
+import type { ComponentProps } from 'react';
+
 const VARIANTS = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700',
   secondary:
@@ -6,13 +8,19 @@ const VARIANTS = {
   ghost: 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700',
 };
 
-const Button = ({ variant = 'primary', size = 'md', loading = false, className = '', children, ...rest }) => {
+type ButtonProps = ComponentProps<'button'> & {
+  variant?: keyof typeof VARIANTS;
+  size?: 'sm' | 'md';
+  loading?: boolean;
+};
+
+const Button = ({ variant = 'primary', size = 'md', loading = false, className = '', children, disabled, ...rest }: ButtonProps) => {
   const sizeClass = size === 'sm' ? 'px-2.5 py-1 text-sm' : 'px-4 py-2';
 
   return (
     <button
       className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${sizeClass} ${className}`}
-      disabled={loading || rest.disabled}
+      disabled={loading || disabled}
       {...rest}
     >
       {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}

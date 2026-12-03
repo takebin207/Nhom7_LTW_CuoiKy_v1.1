@@ -1,6 +1,11 @@
-import { useId } from 'react';
+import { useId, type ComponentProps } from 'react';
 
-const Textarea = ({ label, error, className = '', rows = 3, ...rest }) => {
+type TextareaProps = ComponentProps<'textarea'> & {
+  label?: string;
+  error?: string;
+};
+
+const Textarea = ({ label, error, className = '', rows = 3, ...rest }: TextareaProps) => {
   const id = useId();
 
   return (

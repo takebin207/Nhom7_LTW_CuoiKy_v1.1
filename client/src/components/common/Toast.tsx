@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { removeToast } from '../../store/toastSlice';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { removeToast, type Toast } from '../../store/toastSlice';
 
-const ToastItem = ({ toast }) => {
-  const dispatch = useDispatch();
+const ToastItem = ({ toast }: { toast: Toast }) => {
+  const dispatch = useAppDispatch();
 
   // tu tat sau 3 giay
   useEffect(() => {
@@ -24,7 +24,7 @@ const ToastItem = ({ toast }) => {
 };
 
 const ToastContainer = () => {
-  const toasts = useSelector((state) => state.toast);
+  const toasts = useAppSelector((state) => state.toast);
 
   return (
     <div className="fixed right-4 bottom-4 z-[60] flex w-72 flex-col gap-2">
