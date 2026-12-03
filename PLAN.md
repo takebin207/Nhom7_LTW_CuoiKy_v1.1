@@ -7,12 +7,21 @@
 
 | Phần | Dùng |
 |---|---|
-| Client | React 19 + Vite, React Router 7, Redux Toolkit, Axios, Tailwind CSS v4, Recharts (biểu đồ), jsPDF (xuất PDF) |
-| Server | Node.js + Express 5, Mongoose, jsonwebtoken, bcryptjs, multer, nodemailer, dotenv, cors, morgan |
+| Client | React 19 + Vite + **TypeScript**, React Router 7, Redux Toolkit, Axios, Tailwind CSS v4, Recharts (biểu đồ), jsPDF (xuất PDF) |
+| Server | Node.js + Express 5 + **TypeScript** (chạy dev bằng `tsx`, build bằng `tsc`), Mongoose, jsonwebtoken, bcryptjs, multer, nodemailer, dotenv, cors, morgan |
 | CSDL | MongoDB (local khi dev, MongoDB Atlas khi deploy) |
 | Deploy | Vercel (client), Render (server), MongoDB Atlas |
 
-Toàn bộ code viết JavaScript ES6 module (`import/export`), không dùng `var`.
+Toàn bộ code viết **TypeScript** (đề cho cộng điểm), cú pháp ES6 module (`import/export`), không dùng `var`.
+
+Quy ước TypeScript:
+- Bật `strict` ở cả client và server. Không dùng `any`; chưa rõ kiểu thì dùng `unknown` rồi ép kiểu (`err as ApiError`).
+- Client: kiểu dữ liệu dùng chung để trong `client/src/types/index.ts` (User, Paged, ApiError…). Mỗi TV thêm kiểu của mình vào đây (Room, Contract, Invoice…).
+- Client: gọi API theo mẫu `axiosClient.get<Room, Room>(...)` (interceptor đã trả sẵn `res.data`).
+- Client: dùng `useAppDispatch` / `useAppSelector` trong `store/hooks.ts`, không dùng trực tiếp `useDispatch` / `useSelector`.
+- Server: mỗi model khai báo `interface IRoom` rồi `new Schema<IRoom>(...)`. Controller có kiểu `(req: Request, res: Response)`.
+- Server: import trong code server phải ghi đuôi `.js` (`import Room from '../models/Room.js'`), vì đây là quy tắc của Node ESM, dù file thật là `.ts`.
+- Trước khi tạo Pull Request phải chạy `npm run type-check` không còn lỗi.
 
 ## 2. Vai trò
 
@@ -118,7 +127,7 @@ Mã trạng thái chung: 200 OK, 201 tạo mới, 400 dữ liệu sai, 401 chưa
 | # | Yêu cầu | Làm ở đâu |
 |---|---|---|
 | 1 | HTML ngữ nghĩa, responsive | `Header` (header/nav), `MainLayout` (main), mọi form có `<label>`; Tailwind breakpoint `sm/md/lg`; sidebar thu gọn trên điện thoại |
-| 2 | ES6 | ESLint chặn `var`; cập nhật state bằng spread/map/filter; async/await trong `api/*` |
+| 2 | ES6 + TypeScript | `strict`, ESLint chặn `var`; cập nhật state bằng spread/map/filter; async/await trong `api/*` |
 | 3 | ≥ 15 component, key ổn định, form controlled có lỗi | `components/common/*` (Button, Input, Select, Modal, Pagination, Badge, Spinner, EmptyState, ConfirmDialog, Toast, PageHeader…), key = `_id` |
 | 4 | Hooks + ≥ 2 custom hook | `useFetch`, `useDebounce`, `useLocalStorage` (TV1), `useCountdown`/`usePolling` (TV6); `useRef` focus ô input, `useMemo` tính tổng, `useCallback` cho handler truyền xuống |
 | 5 | Routing | nested + `<Outlet />`, `/owner/tenants/:id` + `useParams`, `NavLink` active, `useNavigate` sau khi lưu, `ProtectedRoute` dùng `<Navigate />`, trang 404 |

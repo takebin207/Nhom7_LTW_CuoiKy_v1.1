@@ -18,19 +18,20 @@ Xem thiết kế chung (collection, API, route) trong [PLAN.md](PLAN.md).
 ## TV1 – Trưởng nhóm: Nền tảng + Xác thực + Người thuê
 
 **Server**
-- Khởi tạo project Express 5: `app.js`, kết nối MongoDB, `.env.example`, CORS, morgan, phục vụ thư mục `uploads/`.
-- `utils/ApiError.js`, `middlewares/errorHandler.js` (404 + lỗi tập trung, xử lý lỗi Mongoose: ValidationError → 400, CastError → 404, duplicate key → 409, JWT hết hạn → 401).
-- `middlewares/auth.js`: `requireAuth` (xác thực JWT), `requireRole(...roles)`.
+- Khởi tạo project Express 5: `app.ts`, cấu hình TypeScript, kết nối MongoDB, `.env.example`, CORS, morgan, phục vụ thư mục `uploads/`.
+- `utils/ApiError.ts`, `middlewares/errorHandler.ts` (404 + lỗi tập trung, xử lý lỗi Mongoose: ValidationError → 400, CastError → 404, duplicate key → 409, JWT hết hạn → 401).
+- `middlewares/auth.ts`: `requireAuth` (xác thực JWT), `requireRole(...roles)`.
 - Model `User` (bcrypt hash ở pre-save, `toJSON` bỏ password).
 - API auth: đăng ký, đăng nhập (JWT 1 ngày, payload chỉ `{ id, role }`), lấy/sửa thông tin cá nhân, đổi mật khẩu.
 - API users (owner): danh sách người thuê có tìm kiếm `$regex` + phân trang server, tạo, sửa, khóa/mở khóa.
-- Script seed: tài khoản demo + gọi seed của các TV khác (mỗi TV bổ sung dữ liệu của mình vào `seed.js`).
+- Script seed: tài khoản demo + gọi seed của các TV khác (mỗi TV bổ sung dữ liệu của mình vào `seed.ts`).
 
 **Client**
-- Khởi tạo Vite + React Router + Redux Toolkit + Tailwind, proxy `/api`.
-- `api/axiosClient.js` (gắn token, tự đăng xuất khi 401).
+- Khởi tạo Vite + TypeScript + React Router + Redux Toolkit + Tailwind, proxy `/api`.
+- `api/axiosClient.ts` (gắn token, tự đăng xuất khi 401).
 - `AuthContext`, `ThemeContext` (sáng/tối lưu localStorage).
-- Redux: `store/index.js` (configureStore), `toastSlice` (thông báo toàn app).
+- Redux: `store/index.ts` (configureStore), `store/hooks.ts` (useAppDispatch/useAppSelector có kiểu), `toastSlice` (thông báo toàn app).
+- `types/index.ts`: kiểu dữ liệu dùng chung (User, Paged, ApiError, FormErrors).
 - Custom hook: `useFetch`, `useDebounce`, `useLocalStorage`.
 - Component dùng chung: `Button`, `Input`, `Select`, `Textarea`, `Modal`, `ConfirmDialog`, `Pagination`, `Badge`, `Spinner`, `EmptyState`, `PageHeader`, `Toast`, `Header`, `Sidebar`, `MainLayout`, `DashboardLayout`, `ProtectedRoute`.
 - Trang: Trang chủ, Đăng nhập, Đăng ký, Hồ sơ cá nhân, 404, Quản lý người thuê (`/owner/tenants`, `/owner/tenants/new`, `/owner/tenants/:id`).
@@ -108,7 +109,7 @@ Xem thiết kế chung (collection, API, route) trong [PLAN.md](PLAN.md).
 
 **Server**
 - Model `Invoice` – unique `(room, month)`; các khoản tiền lưu lồng trong document.
-- `utils/calcInvoice.js`: tổng = tiền phòng + tiền điện + (nước mới − cũ) × giá nước + phí dịch vụ. Tiền điện: nếu dãy có `elecTiers` thì tính **bậc thang**, không thì × đơn giá.
+- `utils/calcInvoice.ts`: tổng = tiền phòng + tiền điện + (nước mới − cũ) × giá nước + phí dịch vụ. Tiền điện: nếu dãy có `elecTiers` thì tính **bậc thang**, không thì × đơn giá.
 - `POST /api/invoices/generate { month, building }`: phát hành cho các phòng đã có chỉ số tháng đó; phòng đã có hóa đơn → bỏ qua và báo lại; gọi lẻ 1 phòng đã có → 409.
 - `GET /api/invoices`: owner lọc tháng/trạng thái/dãy + phân trang; tenant **chỉ thấy hóa đơn của mình** (lọc theo tenant ở server).
 - `GET /api/invoices/:id`: tenant xem hóa đơn không phải của mình → **403**.
@@ -127,7 +128,7 @@ Xem thiết kế chung (collection, API, route) trong [PLAN.md](PLAN.md).
 
 ## TV6 – Dashboard, Thống kê, Biểu đồ, Email nhắc nợ
 
-**Server** (`routes/stats.routes.js`, chỉ owner)
+**Server** (`routes/stats.routes.ts`, chỉ owner)
 - `GET /api/stats/overview`: số phòng theo trạng thái (Aggregation `$group` theo status), tổng nợ, doanh thu tháng này.
 - `GET /api/stats/revenue?year=`: **Aggregation** doanh thu theo tháng (`$match` đã thu + năm, `$group` theo month, `$sort`), trả đủ 12 tháng (tháng không có = 0).
 - `GET /api/stats/debtors`: **Aggregation** phòng nợ tiền (`$match unpaid`, `$group` theo room, `$lookup` rooms/users, `$sort` tổng nợ giảm dần).
