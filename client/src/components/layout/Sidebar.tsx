@@ -1,7 +1,14 @@
 import { NavLink } from 'react-router-dom';
+import type { Role } from '../../types';
+
+interface MenuItem {
+  to: string;
+  label: string;
+  end?: boolean;
+}
 
 // moi thanh vien them link chuc nang cua minh vao day
-const MENUS = {
+const MENUS: Record<Role, MenuItem[]> = {
   owner: [
     { to: '/owner', label: 'Tổng quan', end: true },
     { to: '/owner/buildings', label: 'Dãy trọ' },
@@ -20,7 +27,12 @@ const MENUS = {
   ],
 };
 
-const Sidebar = ({ role, onNavigate }) => (
+interface SidebarProps {
+  role: Role;
+  onNavigate?: () => void;
+}
+
+const Sidebar = ({ role, onNavigate }: SidebarProps) => (
   <nav aria-label="Menu quản lý" className="flex flex-col gap-1">
     {MENUS[role].map((item) => (
       <NavLink

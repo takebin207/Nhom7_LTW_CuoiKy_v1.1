@@ -1,9 +1,10 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import Spinner from './common/Spinner';
+import type { Role } from '../types';
 
 // <Route element={<ProtectedRoute roles={['owner']} />}> ... </Route>
-const ProtectedRoute = ({ roles }) => {
+const ProtectedRoute = ({ roles }: { roles?: Role[] }) => {
   const { user, checking } = useAuth();
   const location = useLocation();
 

@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import ThemeToggle from './ThemeToggle';
 
-const linkClass = ({ isActive }) =>
+const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-2 text-sm font-medium ${
     isActive ? 'bg-brand-50 text-brand-700 dark:bg-slate-700 dark:text-brand-500' : 'hover:bg-slate-100 dark:hover:bg-slate-700'
   }`;

@@ -8,6 +8,9 @@ const DashboardLayout = () => {
   const { user } = useAuth();
   const [showMenu, setShowMenu] = useState(false);
 
+  // layout nay luon nam trong ProtectedRoute nen user chac chan co
+  if (!user) return null;
+
   return (
     <div className="min-h-screen">
       <Header />
