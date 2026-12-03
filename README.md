@@ -1,0 +1,57 @@
+# Nhà Trọ Xanh – Quản lý nhà trọ
+
+Bài tập lớn cuối kỳ Lập trình Web – Đề 4. React + Express + MongoDB.
+
+- Kế hoạch, thiết kế CSDL, danh sách API: [PLAN.md](PLAN.md)
+- Phân công: [phancong.md](phancong.md)
+
+## Cấu trúc
+
+```
+client/   React (Vite), React Router, Redux Toolkit, Tailwind
+server/   Express 5, Mongoose, JWT
+```
+
+## Cài đặt và chạy
+
+Yêu cầu: Node.js 20+, MongoDB (cài local hoặc dùng MongoDB Atlas).
+
+```bash
+# 1. Server
+cd server
+npm install
+cp .env.example .env      # sửa MONGO_URI, JWT_SECRET nếu cần
+npm run seed              # tạo dữ liệu mẫu
+npm run dev               # http://localhost:5000
+
+# 2. Client (mở terminal khác)
+cd client
+npm install
+npm run dev               # http://localhost:5173
+```
+
+Client gọi API qua proxy `/api` của Vite nên không cần cấu hình CORS khi dev.
+
+## Tài khoản demo
+
+| Vai trò | Email | Mật khẩu |
+|---|---|---|
+| Chủ trọ | chutro@demo.com | 123456 |
+| Người thuê | nguoithue@demo.com | 123456 |
+| Khách | (không cần đăng nhập) | |
+
+## Biến môi trường (server/.env)
+
+| Biến | Ý nghĩa |
+|---|---|
+| PORT | Cổng server, mặc định 5000 |
+| MONGO_URI | Chuỗi kết nối MongoDB |
+| JWT_SECRET | Khóa ký JWT |
+| JWT_EXPIRES_IN | Thời hạn token, ví dụ `1d` |
+| CLIENT_URL | Địa chỉ client, dùng cho CORS |
+
+## Deploy
+
+- Server: Render (Root Directory `server`, Build `npm install`, Start `npm start`, khai báo các biến môi trường ở trên).
+- Database: MongoDB Atlas, lấy chuỗi kết nối gán vào `MONGO_URI`, chạy `npm run seed` một lần.
+- Client: Vercel (Root Directory `client`), đặt `VITE_API_URL=https://<server>.onrender.com/api`. File `vercel.json` đã cấu hình để F5 không bị 404.
