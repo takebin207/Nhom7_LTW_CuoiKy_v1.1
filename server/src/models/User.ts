@@ -1,7 +1,26 @@
-import mongoose from 'mongoose';
+import { Schema, model, type HydratedDocument, type Model } from 'mongoose';
 import bcrypt from 'bcryptjs';
 
-const userSchema = new mongoose.Schema(
+export type Role = 'owner' | 'tenant';
+
+export interface IUser {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+  idCard?: string; // CCCD, nguoi thue moi can
+  role: Role;
+  isActive: boolean;
+}
+
+interface IUserMethods {
+  checkPassword(plain: string): Promise<boolean>;
+}
+
+type UserModel = Model<IUser, object, IUserMethods>;
+export type UserDoc = HydratedDocument<IUser, IUserMethods>;
+
+const userSchema = new Schema<IUser, UserModel, IUserMethods>(
   {
     name: { type: String, required: [true, 'Vui lòng nhập họ tên'], trim: true, maxlength: 60 },
     email: {
@@ -14,7 +33,7 @@ const userSchema = new mongoose.Schema(
     },
     password: { type: String, required: true, minlength: 6, select: false },
     phone: { type: String, trim: true, match: [/^0\d{9}$/, 'Số điện thoại phải gồm 10 số, bắt đầu bằng 0'] },
-    idCard: { type: String, trim: true }, // CCCD, nguoi thue moi can
+    idCard: { type: String, trim: true },
     role: { type: String, enum: ['owner', 'tenant'], default: 'tenant' },
     isActive: { type: Boolean, default: true },
   },
@@ -26,17 +45,16 @@ userSchema.pre('save', async function () {
   this.password = await bcrypt.hash(this.password, 10);
 });
 
-userSchema.methods.checkPassword = function (plain) {
+userSchema.method('checkPassword', function (plain: string) {
   return bcrypt.compare(plain, this.password);
-};
+});
 
 // khong bao gio tra password ra ngoai
 userSchema.set('toJSON', {
   transform: (doc, ret) => {
-    delete ret.password;
-    delete ret.__v;
-    return ret;
+    const { password: _password, __v: _v, ...rest } = ret;
+    return rest;
   },
 });
 
-export default mongoose.model('User', userSchema);
+export default model<IUser, UserModel>('User', userSchema);
