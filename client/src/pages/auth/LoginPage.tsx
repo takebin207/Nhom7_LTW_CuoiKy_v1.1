@@ -1,18 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import { isEmail } from '../../utils/validate';
+import type { ApiError, FormErrors } from '../../types';
+
+interface LoginForm {
+  email: string;
+  password: string;
+}
 
 const LoginPage = () => {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const emailRef = useRef(null);
+  const emailRef = useRef<HTMLInputElement>(null);
 
-  const [form, setForm] = useState({ email: '', password: '' });
-  const [errors, setErrors] = useState({});
+  const [form, setForm] = useState<LoginForm>({ email: '', password: '' });
+  const [errors, setErrors] = useState<FormErrors>({});
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -22,21 +28,21 @@ const LoginPage = () => {
 
   if (user) return <Navigate to={user.role === 'owner' ? '/owner' : '/tenant'} replace />;
 
-  const handleChange = (e) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
   const validate = () => {
-    const errs = {};
+    const errs: FormErrors = {};
     if (!isEmail(form.email)) errs.email = 'Email không hợp lệ';
     if (!form.password) errs.password = 'Vui lòng nhập mật khẩu';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!validate()) return;
 
@@ -45,9 +51,11 @@ const LoginPage = () => {
     try {
       const me = await login(form.email, form.password);
       const home = me.role === 'owner' ? '/owner' : '/tenant';
-      navigate(location.state?.from || home, { replace: true });
+      // quay lai trang dang muon vao truoc khi bi bat dang nhap
+      const from = (location.state as { from?: string } | null)?.from;
+      navigate(from || home, { replace: true });
     } catch (err) {
-      setServerError(err.message);
+      setServerError((err as ApiError).message);
     } finally {
       setLoading(false);
     }

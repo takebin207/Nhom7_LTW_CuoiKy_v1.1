@@ -1,29 +1,30 @@
-import { useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import useAuth from '../hooks/useAuth';
 import authApi from '../api/authApi';
 import PageHeader from '../components/common/PageHeader';
 import Input from '../components/common/Input';
 import Button from '../components/common/Button';
+import { useAppDispatch } from '../store/hooks';
 import { addToast } from '../store/toastSlice';
 import { isPhone } from '../utils/validate';
+import type { ApiError, FormErrors, User } from '../types';
 
-const InfoForm = () => {
-  const { user, setUser } = useAuth();
-  const dispatch = useDispatch();
+const InfoForm = ({ user }: { user: User }) => {
+  const { setUser } = useAuth();
+  const dispatch = useAppDispatch();
   const [form, setForm] = useState({ name: user.name, phone: user.phone || '' });
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
 
-  const handleChange = (e) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const errs = {};
+    const errs: FormErrors = {};
     if (!form.name.trim()) errs.name = 'Họ tên không được để trống';
     if (form.phone && !isPhone(form.phone)) errs.phone = 'Số điện thoại không hợp lệ';
     if (Object.keys(errs).length) return setErrors(errs);
@@ -34,8 +35,9 @@ const InfoForm = () => {
       setUser(updated);
       dispatch(addToast('Đã lưu thông tin'));
     } catch (err) {
-      if (err.errors) setErrors(err.errors);
-      dispatch(addToast(err.message, 'error'));
+      const apiErr = err as ApiError;
+      if (apiErr.errors) setErrors(apiErr.errors);
+      dispatch(addToast(apiErr.message, 'error'));
     } finally {
       setSaving(false);
     }
@@ -54,21 +56,23 @@ const InfoForm = () => {
   );
 };
 
+const emptyPassword = { oldPassword: '', newPassword: '', confirm: '' };
+
 const PasswordForm = () => {
-  const dispatch = useDispatch();
-  const [form, setForm] = useState({ oldPassword: '', newPassword: '', confirm: '' });
-  const [errors, setErrors] = useState({});
+  const dispatch = useAppDispatch();
+  const [form, setForm] = useState(emptyPassword);
+  const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
 
-  const handleChange = (e) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const errs = {};
+    const errs: FormErrors = {};
     if (!form.oldPassword) errs.oldPassword = 'Nhập mật khẩu hiện tại';
     if (form.newPassword.length < 6) errs.newPassword = 'Mật khẩu mới tối thiểu 6 ký tự';
     if (form.confirm !== form.newPassword) errs.confirm = 'Không khớp với mật khẩu mới';
@@ -77,11 +81,12 @@ const PasswordForm = () => {
     setSaving(true);
     try {
       await authApi.changePassword({ oldPassword: form.oldPassword, newPassword: form.newPassword });
-      setForm({ oldPassword: '', newPassword: '', confirm: '' });
+      setForm(emptyPassword);
       dispatch(addToast('Đổi mật khẩu thành công'));
     } catch (err) {
-      if (err.errors) setErrors(err.errors);
-      else dispatch(addToast(err.message, 'error'));
+      const apiErr = err as ApiError;
+      if (apiErr.errors) setErrors(apiErr.errors);
+      else dispatch(addToast(apiErr.message, 'error'));
     } finally {
       setSaving(false);
     }
@@ -100,14 +105,19 @@ const PasswordForm = () => {
   );
 };
 
-const ProfilePage = () => (
-  <>
-    <PageHeader title="Hồ sơ cá nhân" />
-    <div className="grid gap-5 md:grid-cols-2">
-      <InfoForm />
-      <PasswordForm />
-    </div>
-  </>
-);
+const ProfilePage = () => {
+  const { user } = useAuth();
+  if (!user) return null;
+
+  return (
+    <>
+      <PageHeader title="Hồ sơ cá nhân" />
+      <div className="grid gap-5 md:grid-cols-2">
+        <InfoForm user={user} />
+        <PasswordForm />
+      </div>
+    </>
+  );
+};
 
 export default ProfilePage;

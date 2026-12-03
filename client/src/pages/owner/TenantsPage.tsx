@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
 import userApi from '../../api/userApi';
 import useFetch from '../../hooks/useFetch';
 import useDebounce from '../../hooks/useDebounce';
 import PageHeader from '../../components/common/PageHeader';
 import Input from '../../components/common/Input';
-import Select from '../../components/common/Select';
+import Select, { type Option } from '../../components/common/Select';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import Spinner from '../../components/common/Spinner';
@@ -14,20 +13,22 @@ import EmptyState from '../../components/common/EmptyState';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import Pagination from '../../components/common/Pagination';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { useAppDispatch } from '../../store/hooks';
 import { addToast } from '../../store/toastSlice';
 import { formatDate } from '../../utils/format';
+import type { ApiError, User } from '../../types';
 
-const STATUS_OPTIONS = [
+const STATUS_OPTIONS: Option[] = [
   { value: 'active', label: 'Đang hoạt động' },
   { value: 'locked', label: 'Đã khóa' },
 ];
 
 const TenantsPage = () => {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const [keyword, setKeyword] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
-  const [toggling, setToggling] = useState(null); // nguoi dang chon khoa/mo khoa
+  const [toggling, setToggling] = useState<User | null>(null); // nguoi dang chon khoa/mo khoa
   const [saving, setSaving] = useState(false);
 
   // chi goi API sau khi ngung go 400ms
@@ -39,18 +40,18 @@ const TenantsPage = () => {
   );
 
   const handleToggle = async () => {
+    if (!toggling) return;
     setSaving(true);
     try {
       const updated = await userApi.update(toggling._id, { isActive: !toggling.isActive });
       // cap nhat lai dong trong danh sach, khong sua truc tiep state
-      setData((prev) => ({
-        ...prev,
-        items: prev.items.map((u) => (u._id === updated._id ? updated : u)),
-      }));
+      setData((prev) =>
+        prev ? { ...prev, items: prev.items.map((u) => (u._id === updated._id ? updated : u)) } : prev
+      );
       dispatch(addToast(updated.isActive ? 'Đã mở khóa tài khoản' : 'Đã khóa tài khoản'));
       setToggling(null);
     } catch (err) {
-      dispatch(addToast(err.message, 'error'));
+      dispatch(addToast((err as ApiError).message, 'error'));
     } finally {
       setSaving(false);
     }

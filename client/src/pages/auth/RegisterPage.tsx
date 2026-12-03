@@ -1,33 +1,34 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
 import useAuth from '../../hooks/useAuth';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
+import { useAppDispatch } from '../../store/hooks';
 import { addToast } from '../../store/toastSlice';
 import { isEmail, isPhone } from '../../utils/validate';
+import type { ApiError, FormErrors } from '../../types';
 
 const emptyForm = { name: '', email: '', phone: '', password: '', confirm: '' };
 
 const RegisterPage = () => {
   const { user, register } = useAuth();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   const [form, setForm] = useState(emptyForm);
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState<FormErrors>({});
   const [loading, setLoading] = useState(false);
 
   if (user) return <Navigate to="/" replace />;
 
-  const handleChange = (e) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
   const validate = () => {
-    const errs = {};
+    const errs: FormErrors = {};
     if (!form.name.trim()) errs.name = 'Vui lòng nhập họ tên';
     if (!isEmail(form.email)) errs.email = 'Email không hợp lệ';
     if (form.phone && !isPhone(form.phone)) errs.phone = 'Số điện thoại gồm 10 số, bắt đầu bằng 0';
@@ -37,7 +38,7 @@ const RegisterPage = () => {
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!validate()) return;
 
@@ -48,9 +49,10 @@ const RegisterPage = () => {
       dispatch(addToast('Đăng ký thành công'));
       navigate('/tenant');
     } catch (err) {
+      const apiErr = err as ApiError;
       // loi tung truong tu server (vd email trung)
-      if (err.errors) setErrors(err.errors);
-      else dispatch(addToast(err.message, 'error'));
+      if (apiErr.errors) setErrors(apiErr.errors);
+      else dispatch(addToast(apiErr.message, 'error'));
     } finally {
       setLoading(false);
     }

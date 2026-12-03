@@ -1,32 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
 import userApi from '../../api/userApi';
 import PageHeader from '../../components/common/PageHeader';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import Spinner from '../../components/common/Spinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
+import { useAppDispatch } from '../../store/hooks';
 import { addToast } from '../../store/toastSlice';
-import { isEmail, isPhone } from '../../utils/validate';
+import { isEmail, isIdCard, isPhone } from '../../utils/validate';
+import type { ApiError, FormErrors } from '../../types';
 
 const emptyForm = { name: '', email: '', phone: '', idCard: '', password: '' };
 
 // dung chung cho /owner/tenants/new va /owner/tenants/:id
 const TenantFormPage = () => {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   const [form, setForm] = useState(emptyForm);
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState<FormErrors>({});
   const [loading, setLoading] = useState(isEdit);
-  const [loadError, setLoadError] = useState(null);
+  const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!isEdit) return;
+    if (!id) return;
     let ignore = false;
 
     userApi
@@ -34,38 +35,42 @@ const TenantFormPage = () => {
       .then((u) => {
         if (!ignore) setForm({ ...emptyForm, name: u.name, email: u.email, phone: u.phone || '', idCard: u.idCard || '' });
       })
-      .catch((err) => !ignore && setLoadError(err))
-      .finally(() => !ignore && setLoading(false));
+      .catch((err: ApiError) => {
+        if (!ignore) setLoadError(err);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
 
     return () => {
       ignore = true;
     };
-  }, [id, isEdit]);
+  }, [id]);
 
-  const handleChange = (e) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
   const validate = () => {
-    const errs = {};
+    const errs: FormErrors = {};
     if (!form.name.trim()) errs.name = 'Vui lòng nhập họ tên';
     if (!isEdit && !isEmail(form.email)) errs.email = 'Email không hợp lệ';
     if (!isEdit && form.password.length < 6) errs.password = 'Mật khẩu tối thiểu 6 ký tự';
     if (form.phone && !isPhone(form.phone)) errs.phone = 'Số điện thoại gồm 10 số, bắt đầu bằng 0';
-    if (form.idCard && !/^\d{12}$/.test(form.idCard)) errs.idCard = 'CCCD gồm 12 chữ số';
+    if (form.idCard && !isIdCard(form.idCard)) errs.idCard = 'CCCD gồm 12 chữ số';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!validate()) return;
 
     setSaving(true);
     try {
-      if (isEdit) {
+      if (id) {
         const { name, phone, idCard } = form;
         await userApi.update(id, { name, phone, idCard });
         dispatch(addToast('Đã cập nhật người thuê'));
@@ -75,8 +80,9 @@ const TenantFormPage = () => {
       }
       navigate('/owner/tenants');
     } catch (err) {
-      if (err.errors) setErrors(err.errors);
-      dispatch(addToast(err.message, 'error'));
+      const apiErr = err as ApiError;
+      if (apiErr.errors) setErrors(apiErr.errors);
+      dispatch(addToast(apiErr.message, 'error'));
     } finally {
       setSaving(false);
     }
