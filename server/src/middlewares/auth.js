@@ -1,0 +1,33 @@
+import jwt from 'jsonwebtoken';
+import ApiError from '../utils/ApiError.js';
+import User from '../models/User.js';
+
+export const requireAuth = async (req, res, next) => {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+
+  if (!token) throw new ApiError(401, 'Bạn chưa đăng nhập');
+
+  let payload;
+  try {
+    payload = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (err) {
+    const msg = err.name === 'TokenExpiredError' ? 'Phiên đăng nhập đã hết hạn' : 'Token không hợp lệ';
+    throw new ApiError(401, msg);
+  }
+
+  // lay lai user tu DB de chan tai khoan da bi khoa
+  const user = await User.findById(payload.id);
+  if (!user || !user.isActive) throw new ApiError(401, 'Tài khoản đã bị khóa hoặc không tồn tại');
+
+  req.user = user;
+  next();
+};
+
+// dung sau requireAuth: requireRole('owner')
+export const requireRole = (...roles) => (req, res, next) => {
+  if (!roles.includes(req.user.role)) {
+    throw new ApiError(403, 'Bạn không có quyền thực hiện thao tác này');
+  }
+  next();
+};
