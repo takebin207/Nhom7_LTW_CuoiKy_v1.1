@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
-import User from '../models/User.js';
+import User, { type UserDoc } from '../models/User.js';
 
 // Chay: npm run seed  (xoa du lieu cu va tao lai)
 // Moi thanh vien viet them ham seed cho collection cua minh roi goi trong run()
@@ -22,7 +22,7 @@ const seedUsers = async () => {
   ];
 
   // dung create tung cai de chay hook hash password
-  const tenants = [];
+  const tenants: UserDoc[] = [];
   for (const [i, name] of tenantNames.entries()) {
     const tenant = await User.create({
       name,
@@ -40,7 +40,7 @@ const seedUsers = async () => {
 };
 
 const run = async () => {
-  await mongoose.connect(process.env.MONGO_URI);
+  await mongoose.connect(process.env.MONGO_URI as string);
   console.log('Dang seed du lieu...');
 
   const { owner, tenants } = await seedUsers();

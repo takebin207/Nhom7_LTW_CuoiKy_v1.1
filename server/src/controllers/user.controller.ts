@@ -1,15 +1,27 @@
-import User from '../models/User.js';
+import type { Request, Response } from 'express';
+import type { RootFilterQuery } from 'mongoose';
+import User, { type IUser } from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { getPaging, pagedResult, escapeRegex } from '../utils/pagination.js';
 
+interface TenantBody {
+  name?: string;
+  email?: string;
+  password?: string;
+  phone?: string;
+  idCard?: string;
+  isActive?: boolean;
+}
+
 // GET /api/users?q=&status=&page=&limit=   (chu tro xem danh sach nguoi thue)
-export const getUsers = async (req, res) => {
-  const { q, status } = req.query;
+export const getUsers = async (req: Request, res: Response) => {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  const status = req.query.status;
   const { page, limit, skip } = getPaging(req.query);
 
-  const filter = { role: 'tenant' };
+  const filter: RootFilterQuery<IUser> = { role: 'tenant' };
   if (q) {
-    const regex = new RegExp(escapeRegex(q.trim()), 'i');
+    const regex = new RegExp(escapeRegex(q), 'i');
     filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
   }
   if (status === 'active') filter.isActive = true;
@@ -24,15 +36,15 @@ export const getUsers = async (req, res) => {
 };
 
 // GET /api/users/:id
-export const getUserById = async (req, res) => {
+export const getUserById = async (req: Request, res: Response) => {
   const user = await User.findOne({ _id: req.params.id, role: 'tenant' });
   if (!user) throw new ApiError(404, 'Không tìm thấy người thuê');
   res.json(user);
 };
 
-const validateTenant = (body, isCreate) => {
+const validateTenant = (body: TenantBody, isCreate: boolean) => {
   const { name, email, password, phone, idCard } = body;
-  const errors = {};
+  const errors: Record<string, string> = {};
   if (isCreate || name !== undefined) {
     if (!name || !name.trim()) errors.name = 'Vui lòng nhập họ tên';
   }
@@ -44,12 +56,13 @@ const validateTenant = (body, isCreate) => {
 };
 
 // POST /api/users  (chu tro tao tai khoan cho nguoi thue)
-export const createUser = async (req, res) => {
-  const errors = validateTenant(req.body, true);
+export const createUser = async (req: Request, res: Response) => {
+  const body: TenantBody = req.body || {};
+  const errors = validateTenant(body, true);
   if (Object.keys(errors).length) throw new ApiError(400, 'Dữ liệu không hợp lệ', errors);
 
-  const { name, email, password, phone, idCard } = req.body;
-  const existed = await User.findOne({ email: email.toLowerCase() });
+  const { name, email, password, phone, idCard } = body;
+  const existed = await User.findOne({ email: email!.toLowerCase() });
   if (existed) throw new ApiError(409, 'Email đã được sử dụng', { email: 'Email đã được sử dụng' });
 
   const user = await User.create({ name, email, password, phone, idCard, role: 'tenant' });
@@ -57,14 +70,15 @@ export const createUser = async (req, res) => {
 };
 
 // PATCH /api/users/:id  (sua thong tin, khoa / mo khoa)
-export const updateUser = async (req, res) => {
-  const errors = validateTenant(req.body, false);
+export const updateUser = async (req: Request, res: Response) => {
+  const body: TenantBody = req.body || {};
+  const errors = validateTenant(body, false);
   if (Object.keys(errors).length) throw new ApiError(400, 'Dữ liệu không hợp lệ', errors);
 
   const user = await User.findOne({ _id: req.params.id, role: 'tenant' });
   if (!user) throw new ApiError(404, 'Không tìm thấy người thuê');
 
-  const { name, phone, idCard, isActive } = req.body;
+  const { name, phone, idCard, isActive } = body;
   if (name !== undefined) user.name = name;
   if (phone !== undefined) user.phone = phone;
   if (idCard !== undefined) user.idCard = idCard;
@@ -76,7 +90,7 @@ export const updateUser = async (req, res) => {
 };
 
 // DELETE /api/users/:id  -> chi khoa tai khoan, khong xoa han vi con lien quan hop dong, hoa don
-export const deleteUser = async (req, res) => {
+export const deleteUser = async (req: Request, res: Response) => {
   const user = await User.findOneAndUpdate(
     { _id: req.params.id, role: 'tenant' },
     { isActive: false },
