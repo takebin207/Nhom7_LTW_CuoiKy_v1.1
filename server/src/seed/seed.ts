@@ -1,6 +1,9 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import User, { type UserDoc } from '../models/User.js';
+import Building, { type BuildingDoc } from '../models/Building.js';
+import Room, { type RoomDoc } from '../models/Room.js';
+import Contact from '../models/Contact.js';
 
 // Chay: npm run seed  (xoa du lieu cu va tao lai)
 // Moi thanh vien viet them ham seed cho collection cua minh roi goi trong run()
@@ -39,12 +42,75 @@ const seedUsers = async () => {
   return { owner, tenants };
 };
 
+const seedTV2 = async (owner: UserDoc) => {
+  await Contact.deleteMany({});
+  await Room.deleteMany({});
+  await Building.deleteMany({});
+
+  const buildings: BuildingDoc[] = await Building.create([
+    {
+      name: 'Khu Trọ An Bình',
+      address: '25 Nguyễn Văn Cừ, Ninh Kiều, Cần Thơ',
+      owner: owner._id,
+      elecPrice: 3500,
+      waterPrice: 100000,
+      serviceFee: 50000,
+      elecTiers: [
+        { upTo: 50, price: 1800 },
+        { upTo: 100, price: 2300 },
+        { upTo: 999999, price: 3000 },
+      ],
+    },
+    {
+      name: 'Khu Trọ Xanh',
+      address: '88 Lý Tự Trọng, Ninh Kiều, Cần Thơ',
+      owner: owner._id,
+      elecPrice: 3800,
+      waterPrice: 120000,
+      serviceFee: 70000,
+      elecTiers: [],
+    },
+  ]);
+
+  const roomTemplates = [
+    ['A101', 1800000, 18, 1, 2], ['A102', 2200000, 24, 1, 3], ['A103', 1600000, 16, 1, 2],
+    ['A201', 1950000, 20, 2, 2], ['A202', 2500000, 26, 2, 4], ['A203', 1750000, 17, 2, 2],
+    ['A301', 2300000, 23, 3, 3], ['A302', 2100000, 21, 3, 3], ['A303', 1850000, 19, 3, 2],
+    ['B101', 2000000, 20, 1, 2], ['B102', 2400000, 25, 1, 3], ['B201', 2150000, 22, 2, 3],
+    ['B202', 2600000, 28, 2, 4], ['B301', 1900000, 19, 3, 2], ['B302', 2250000, 24, 3, 3],
+  ];
+  const rooms: RoomDoc[] = [];
+  for (let i = 0; i < roomTemplates.length; i++) {
+    const [code, price, area, floor, maxPeople] = roomTemplates[i];
+    rooms.push(await Room.create({
+      building: i < 9 ? buildings[0]._id : buildings[1]._id,
+      code,
+      price,
+      area,
+      floor,
+      maxPeople,
+      status: i === 2 || i === 5 || i === 8 || i === 10 ? 'repairing' : 'empty',
+      description: 'Phòng thoáng mát, gần khu vực an ninh, có internet.',
+      images: [],
+    }));
+  }
+
+  await Contact.create([
+    { room: rooms[0]._id, name: 'Nguyễn Gia Huy', phone: '0909123456', message: 'Tôi muốn xem phòng vào chiều nay.', status: 'new' },
+    { room: rooms[3]._id, name: 'Trần Bảo Châu', phone: '0987654321', message: 'Phòng có internet không ạ?', status: 'done' },
+    { room: rooms[9]._id, name: 'Lê Minh Khang', phone: '0912345678', message: 'Cho tôi xin thông tin hợp đồng.', status: 'new' },
+  ]);
+
+  console.log(`- buildings: ${buildings.length}; rooms: ${rooms.length}; contacts: 3`);
+  return { buildings, rooms };
+};
+
 const run = async () => {
   await mongoose.connect(process.env.MONGO_URI as string);
   console.log('Dang seed du lieu...');
 
   const { owner, tenants } = await seedUsers();
-  // const { buildings, rooms } = await seedRooms(owner);          // TV2
+  await seedTV2(owner);
   // const contracts = await seedContracts(rooms, tenants);         // TV3
   // await seedReadings(contracts);                                 // TV4
   // await seedInvoices(contracts);                                 // TV5
