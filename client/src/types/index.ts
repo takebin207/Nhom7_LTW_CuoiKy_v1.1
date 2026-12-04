@@ -30,3 +30,51 @@ export interface ApiError {
   message: string;
   errors?: FormErrors;
 }
+
+export interface ElecTier {
+  upTo: number;
+  price: number;
+}
+
+export interface Building {
+  _id: string;
+  name: string;
+  address: string;
+  owner: string;
+  elecPrice: number;
+  waterPrice: number;
+  serviceFee: number;
+  elecTiers: ElecTier[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type RoomStatus = 'empty' | 'rented' | 'repairing';
+
+export interface Room {
+  _id: string;
+  building: Building;
+  code: string;
+  price: number;
+  area: number;
+  floor: number;
+  maxPeople: number;
+  status: RoomStatus;
+  description: string;
+  images: string[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type ContactStatus = 'new' | 'done';
+
+export interface Contact {
+  _id: string;
+  room: Room;
+  name: string;
+  phone: string;
+  message: string;
+  status: ContactStatus;
+  createdAt: string;
+  updatedAt: string;
+}
