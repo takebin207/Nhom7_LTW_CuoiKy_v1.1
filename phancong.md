@@ -4,14 +4,14 @@ Mỗi người phụ trách trọn vẹn chức năng của mình **từ model �
 
 Xem thiết kế chung (collection, API, route) trong [PLAN.md](PLAN.md).
 
-| TV | Phụ trách | Collection | Phụ thuộc |
-|---|---|---|---|
-| TV1 | Nền tảng, xác thực, quản lý người thuê, deploy | users | – |
-| TV2 | Dãy trọ, phòng, trang khách, liên hệ | buildings, rooms, contacts | TV1 |
-| TV3 | Hợp đồng, trang "Phòng của tôi" | contracts | TV1, TV2 |
-| TV4 | Chỉ số điện nước, yêu cầu sửa chữa | readings, repairrequests | TV2, TV3 |
-| TV5 | Hóa đơn, xuất PDF, giá điện bậc thang | invoices | TV3, TV4 |
-| TV6 | Dashboard thống kê, biểu đồ, email nhắc nợ | (dùng invoices, rooms) | TV5 |
+| TV | Thành viên (GitHub) | Phụ trách | Collection | Phụ thuộc |
+|---|---|---|---|---|
+| TV1 | takebin207 (trưởng nhóm) | Nền tảng, xác thực, quản lý người thuê, deploy | users | – |
+| TV2 | Ngô Văn Huy (huyngovv) | Dãy trọ, phòng, trang khách, liên hệ | buildings, rooms, contacts | TV1 |
+| TV3 | Lê Đức Anh (leteo091107-hue) | Hợp đồng, trang "Phòng của tôi" | contracts | TV1, TV2 |
+| TV4 | _chưa phân_ | Chỉ số điện nước, yêu cầu sửa chữa | readings, repairrequests | TV2, TV3 |
+| TV5 | _chưa phân_ | Hóa đơn, xuất PDF, giá điện bậc thang | invoices | TV3, TV4 |
+| TV6 | _chưa phân_ | Dashboard thống kê, biểu đồ, email nhắc nợ | (dùng invoices, rooms) | TV5 |
 
 ---
 
@@ -41,7 +41,7 @@ Xem thiết kế chung (collection, API, route) trong [PLAN.md](PLAN.md).
 
 ---
 
-## TV2 – Dãy trọ, Phòng, Trang khách, Liên hệ
+## TV2 – Dãy trọ, Phòng, Trang khách, Liên hệ (Ngô Văn Huy)
 
 **Server**
 - Model `Building` (name, address, owner, elecPrice, waterPrice, serviceFee, `elecTiers: [{ upTo, price }]`).
@@ -64,7 +64,7 @@ Xem thiết kế chung (collection, API, route) trong [PLAN.md](PLAN.md).
 
 ---
 
-## TV3 – Hợp đồng + Phòng của tôi
+## TV3 – Hợp đồng + Phòng của tôi (Lê Đức Anh)
 
 **Server**
 - Model `Contract` (room, tenant, startDate, endDate, rentPrice, deposit, status, endedAt, note).
