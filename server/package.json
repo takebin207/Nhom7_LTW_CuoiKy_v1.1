@@ -9,6 +9,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "seed": "tsx src/seed/seed.ts",
+    "migrate:legacy": "node --import tsx src/scripts/migrateLegacyData.js",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
