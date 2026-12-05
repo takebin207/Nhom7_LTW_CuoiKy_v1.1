@@ -13,6 +13,11 @@ import ProfilePage from './pages/ProfilePage';
 import NotFoundPage from './pages/NotFoundPage';
 import TenantsPage from './pages/owner/TenantsPage';
 import TenantFormPage from './pages/owner/TenantFormPage';
+import RoomListPage from './pages/rooms/RoomListPage';
+import RoomDetailPage from './pages/rooms/RoomDetailPage';
+import BuildingsPage from './pages/owner/BuildingsPage';
+import RoomsPage from './pages/owner/RoomsPage';
+import ContactsPage from './pages/owner/ContactsPage';
 
 // Cac trang <ComingSoon /> la cho trong, thanh vien phu trach thay bang trang that
 const App = () => (
@@ -22,8 +27,8 @@ const App = () => (
         <Route index element={<HomePage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
-        <Route path="rooms" element={<ComingSoon title="Phòng trống" owner="TV2" />} />
-        <Route path="rooms/:id" element={<ComingSoon title="Chi tiết phòng" owner="TV2" />} />
+        <Route path="rooms" element={<RoomListPage />} />
+        <Route path="rooms/:id" element={<RoomDetailPage />} />
 
         <Route element={<ProtectedRoute />}>
           <Route path="profile" element={<ProfilePage />} />
@@ -31,12 +36,12 @@ const App = () => (
       </Route>
 
       {/* Chu tro */}
-      <Route path="owner" element={<ProtectedRoute roles={['owner']} />}>
+      <Route path="owner" element={<ProtectedRoute roles={['owner', 'landlord']} />}>
         <Route element={<DashboardLayout />}>
           <Route index element={<ComingSoon title="Tổng quan" owner="TV6" />} />
-          <Route path="buildings" element={<ComingSoon title="Dãy trọ" owner="TV2" />} />
-          <Route path="rooms" element={<ComingSoon title="Phòng" owner="TV2" />} />
-          <Route path="contacts" element={<ComingSoon title="Khách liên hệ" owner="TV2" />} />
+          <Route path="buildings" element={<BuildingsPage />} />
+          <Route path="rooms" element={<RoomsPage />} />
+          <Route path="contacts" element={<ContactsPage />} />
           <Route path="tenants" element={<TenantsPage />} />
           <Route path="tenants/new" element={<TenantFormPage />} />
           <Route path="tenants/:id" element={<TenantFormPage />} />

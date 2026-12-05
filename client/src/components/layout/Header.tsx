@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import ThemeToggle from './ThemeToggle';
+import { isOwnerRole } from '../../utils/roles';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-2 text-sm font-medium ${
@@ -18,7 +19,8 @@ const Header = () => {
     navigate('/login');
   };
 
-  const dashboardPath = user?.role === 'owner' ? '/owner' : '/tenant';
+  const isOwner = isOwnerRole(user?.role);
+  const dashboardPath = isOwner ? '/owner' : '/tenant';
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-700 dark:bg-slate-800/90">
@@ -51,7 +53,7 @@ const Header = () => {
           {user ? (
             <>
               <NavLink to={dashboardPath} className={linkClass}>
-                {user.role === 'owner' ? 'Quản lý' : 'Phòng của tôi'}
+                {isOwner ? 'Quản lý' : 'Phòng của tôi'}
               </NavLink>
               <NavLink to="/profile" className={linkClass}>
                 {user.name}

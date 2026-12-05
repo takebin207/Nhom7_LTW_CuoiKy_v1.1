@@ -4,7 +4,7 @@ import { createContact, getContacts, updateContact } from '../controllers/contac
 
 const router = Router();
 router.post('/', createContact);
-router.get('/', requireAuth, requireRole('owner'), getContacts);
-router.patch('/:id', requireAuth, requireRole('owner'), updateContact);
+router.get('/', requireAuth, requireRole('owner', 'landlord'), getContacts);
+router.patch('/:id', requireAuth, requireRole('owner', 'landlord'), updateContact);
 
 export default router;

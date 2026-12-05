@@ -8,18 +8,27 @@ interface MenuItem {
 }
 
 // moi thanh vien them link chuc nang cua minh vao day
+const OWNER_MENU: MenuItem[] = [
+  { to: '/owner', label: 'Tổng quan', end: true },
+  { to: '/owner/buildings', label: 'Dãy trọ' },
+  { to: '/owner/rooms', label: 'Phòng' },
+  { to: '/owner/tenants', label: 'Người thuê' },
+  { to: '/owner/contracts', label: 'Hợp đồng' },
+  { to: '/owner/readings', label: 'Chỉ số điện nước' },
+  { to: '/owner/invoices', label: 'Hóa đơn' },
+  { to: '/owner/repairs', label: 'Yêu cầu sửa chữa' },
+  { to: '/owner/contacts', label: 'Khách liên hệ' },
+];
+
+const LANDLORD_MENU: MenuItem[] = [
+  { to: '/owner/buildings', label: 'Dãy trọ' },
+  { to: '/owner/rooms', label: 'Phòng' },
+  { to: '/owner/contacts', label: 'Khách liên hệ' },
+];
+
 const MENUS: Record<Role, MenuItem[]> = {
-  owner: [
-    { to: '/owner', label: 'Tổng quan', end: true },
-    { to: '/owner/buildings', label: 'Dãy trọ' },
-    { to: '/owner/rooms', label: 'Phòng' },
-    { to: '/owner/tenants', label: 'Người thuê' },
-    { to: '/owner/contracts', label: 'Hợp đồng' },
-    { to: '/owner/readings', label: 'Chỉ số điện nước' },
-    { to: '/owner/invoices', label: 'Hóa đơn' },
-    { to: '/owner/repairs', label: 'Yêu cầu sửa chữa' },
-    { to: '/owner/contacts', label: 'Khách liên hệ' },
-  ],
+  owner: OWNER_MENU,
+  landlord: LANDLORD_MENU,
   tenant: [
     { to: '/tenant', label: 'Phòng của tôi', end: true },
     { to: '/tenant/invoices', label: 'Hóa đơn' },
