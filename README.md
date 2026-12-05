@@ -5,6 +5,16 @@ Bài tập lớn cuối kỳ Lập trình Web – Đề 4. React + Express + Mon
 - Kế hoạch, thiết kế CSDL, danh sách API: [PLAN.md](PLAN.md)
 - Phân công: [phancong.md](phancong.md)
 
+## Bản demo
+
+| Phần | Link | Nền tảng |
+|---|---|---|
+| Web (client) | https://nhom7-ltw-cuoi-ky-v1-1.vercel.app | Vercel |
+| API (server) | https://nhatro-api.onrender.com | Render (gói Free) |
+| CSDL | MongoDB Atlas, cluster M0, database `nhatro` | Atlas |
+
+Server dùng gói Free của Render nên sẽ "ngủ" khi không có ai truy cập. Lần mở đầu tiên có thể mất khoảng 50 giây, các lần sau bình thường.
+
 ## Cấu trúc
 
 ```
@@ -55,5 +65,6 @@ Client gọi API qua proxy `/api` của Vite nên không cần cấu hình CORS 
 ## Deploy
 
 - Server: Render (Root Directory `server`, Build `npm install && npm run build`, Start `npm start`, khai báo các biến môi trường ở trên).
-- Database: MongoDB Atlas, lấy chuỗi kết nối gán vào `MONGO_URI`, chạy `npm run seed` một lần.
+- Database: MongoDB Atlas, lấy chuỗi kết nối gán vào `MONGO_URI`, chạy `npm run seed` một lần. Network Access phải mở `0.0.0.0/0` vì Render không có IP cố định.
+- Database `nhatro` trên Atlas là dữ liệu của bản demo. Khi dev, mỗi người đổi tên database trong `.env` của mình (ví dụ `/nhatro_huy`) để chạy seed không xóa mất dữ liệu demo.
 - Client: Vercel (Root Directory `client`), đặt `VITE_API_URL=https://<server>.onrender.com/api`. File `vercel.json` đã cấu hình để F5 không bị 404.
