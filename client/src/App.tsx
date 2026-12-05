@@ -18,6 +18,9 @@ import RoomDetailPage from './pages/rooms/RoomDetailPage';
 import BuildingsPage from './pages/owner/BuildingsPage';
 import RoomsPage from './pages/owner/RoomsPage';
 import ContactsPage from './pages/owner/ContactsPage';
+import ContractsPage from './pages/owner/ContractsPage';
+import ContractFormPage from './pages/owner/ContractFormPage';
+import MyRoomPage from './pages/tenant/MyRoomPage';
 
 // Cac trang <ComingSoon /> la cho trong, thanh vien phu trach thay bang trang that
 const App = () => (
@@ -45,7 +48,8 @@ const App = () => (
           <Route path="tenants" element={<TenantsPage />} />
           <Route path="tenants/new" element={<TenantFormPage />} />
           <Route path="tenants/:id" element={<TenantFormPage />} />
-          <Route path="contracts" element={<ComingSoon title="Hợp đồng" owner="TV3" />} />
+          <Route path="contracts" element={<ContractsPage />} />
+          <Route path="contracts/new" element={<ContractFormPage />} />
           <Route path="readings" element={<ComingSoon title="Chỉ số điện nước" owner="TV4" />} />
           <Route path="repairs" element={<ComingSoon title="Yêu cầu sửa chữa" owner="TV4" />} />
           <Route path="invoices" element={<ComingSoon title="Hóa đơn" owner="TV5" />} />
@@ -55,7 +59,7 @@ const App = () => (
       {/* Nguoi thue */}
       <Route path="tenant" element={<ProtectedRoute roles={['tenant']} />}>
         <Route element={<DashboardLayout />}>
-          <Route index element={<ComingSoon title="Phòng của tôi" owner="TV3" />} />
+          <Route index element={<MyRoomPage />} />
           <Route path="invoices" element={<ComingSoon title="Hóa đơn của tôi" owner="TV5" />} />
           <Route path="repairs" element={<ComingSoon title="Yêu cầu sửa chữa" owner="TV4" />} />
         </Route>

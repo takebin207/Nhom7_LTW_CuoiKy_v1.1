@@ -4,6 +4,7 @@ import User, { type UserDoc } from '../models/User.js';
 import Building, { type BuildingDoc } from '../models/Building.js';
 import Room, { type RoomDoc } from '../models/Room.js';
 import Contact from '../models/Contact.js';
+import Contract, { type ContractDoc } from '../models/Contract.js';
 
 // Chay: npm run seed  (xoa du lieu cu va tao lai)
 // Moi thanh vien viet them ham seed cho collection cua minh roi goi trong run()
@@ -105,13 +106,75 @@ const seedTV2 = async (owner: UserDoc) => {
   return { buildings, rooms };
 };
 
+const seedContracts = async (rooms: RoomDoc[], tenants: UserDoc[]) => {
+  await Contract.deleteMany({});
+
+  // Chon 8 phong trang thai 'empty' de tao hop dong active (bo qua phong dang 'repairing')
+  const availableRooms = rooms.filter((r) => r.status === 'empty').slice(0, 8);
+  const now = new Date();
+  const contracts: ContractDoc[] = [];
+
+  for (let i = 0; i < availableRooms.length && i < tenants.length; i++) {
+    const room = availableRooms[i];
+    const tenant = tenants[i];
+
+    const startDate = new Date(now);
+    startDate.setMonth(startDate.getMonth() - ((i % 4) + 1));
+
+    const endDate = new Date(startDate);
+    endDate.setFullYear(endDate.getFullYear() + 1);
+
+    const contract = await Contract.create({
+      room: room._id,
+      tenant: tenant._id,
+      startDate,
+      endDate,
+      rentPrice: room.price,
+      deposit: room.price,
+      status: 'active',
+      note: i === 0 ? 'Thanh toán tiền phòng vào ngày 05 hàng tháng' : '',
+    });
+
+    room.status = 'rented';
+    await room.save();
+    contracts.push(contract);
+  }
+
+  // Them 1 hop dong da ket thuc cho phong trong con lai de test lich su
+  const endedRoom = rooms.find((r) => r.status === 'empty');
+  if (endedRoom && tenants[8]) {
+    const oldStart = new Date(now);
+    oldStart.setFullYear(oldStart.getFullYear() - 1);
+    oldStart.setMonth(oldStart.getMonth() - 2);
+    const oldEnd = new Date(now);
+    oldEnd.setMonth(oldEnd.getMonth() - 2);
+
+    contracts.push(
+      await Contract.create({
+        room: endedRoom._id,
+        tenant: tenants[8]._id,
+        startDate: oldStart,
+        endDate: oldEnd,
+        rentPrice: endedRoom.price,
+        deposit: endedRoom.price,
+        status: 'ended',
+        endedAt: oldEnd,
+        note: 'Đã bàn giao lại phòng đúng hạn',
+      })
+    );
+  }
+
+  console.log(`- contracts: ${contracts.length} (${availableRooms.length} active)`);
+  return contracts;
+};
+
 const run = async () => {
   await mongoose.connect(process.env.MONGO_URI as string);
   console.log('Dang seed du lieu...');
 
   const { owner, tenants } = await seedUsers();
-  await seedTV2(owner);
-  // const contracts = await seedContracts(rooms, tenants);         // TV3
+  const { rooms } = await seedTV2(owner);
+  await seedContracts(rooms, tenants);
   // await seedReadings(contracts);                                 // TV4
   // await seedInvoices(contracts);                                 // TV5
 

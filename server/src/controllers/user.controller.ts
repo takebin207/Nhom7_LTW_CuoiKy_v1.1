@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import type { RootFilterQuery } from 'mongoose';
 import User, { type IUser } from '../models/User.js';
+import Contract from '../models/Contract.js';
 import ApiError from '../utils/ApiError.js';
 import { getPaging, pagedResult, escapeRegex } from '../utils/pagination.js';
 
@@ -82,8 +83,15 @@ export const updateUser = async (req: Request, res: Response) => {
   if (name !== undefined) user.name = name;
   if (phone !== undefined) user.phone = phone;
   if (idCard !== undefined) user.idCard = idCard;
-  if (typeof isActive === 'boolean') user.isActive = isActive;
-  // TODO (TV3): khong cho khoa nguoi dang co hop dong active
+  if (typeof isActive === 'boolean') {
+    if (!isActive && user.isActive) {
+      const hasActiveContract = await Contract.exists({ tenant: user._id, status: 'active' });
+      if (hasActiveContract) {
+        throw new ApiError(400, 'Không thể khóa người thuê đang có hợp đồng hiệu lực');
+      }
+    }
+    user.isActive = isActive;
+  }
 
   await user.save();
   res.json(user);
@@ -91,6 +99,11 @@ export const updateUser = async (req: Request, res: Response) => {
 
 // DELETE /api/users/:id  -> chi khoa tai khoan, khong xoa han vi con lien quan hop dong, hoa don
 export const deleteUser = async (req: Request, res: Response) => {
+  const hasActiveContract = await Contract.exists({ tenant: req.params.id, status: 'active' });
+  if (hasActiveContract) {
+    throw new ApiError(400, 'Không thể khóa người thuê đang có hợp đồng hiệu lực');
+  }
+
   const user = await User.findOneAndUpdate(
     { _id: req.params.id, role: 'tenant' },
     { isActive: false },
