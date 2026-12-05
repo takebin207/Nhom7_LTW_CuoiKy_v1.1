@@ -4,6 +4,7 @@ import useAuth from '../../hooks/useAuth';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import { isEmail } from '../../utils/validate';
+import { isOwnerRole } from '../../utils/roles';
 import type { ApiError, FormErrors } from '../../types';
 
 interface LoginForm {
@@ -26,7 +27,7 @@ const LoginPage = () => {
     emailRef.current?.focus();
   }, []);
 
-  if (user) return <Navigate to={user.role === 'owner' ? '/owner' : '/tenant'} replace />;
+  if (user) return <Navigate to={isOwnerRole(user.role) ? '/owner' : '/tenant'} replace />;
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -50,7 +51,7 @@ const LoginPage = () => {
     setServerError('');
     try {
       const me = await login(form.email, form.password);
-      const home = me.role === 'owner' ? '/owner' : '/tenant';
+      const home = isOwnerRole(me.role) ? '/owner' : '/tenant';
       // quay lai trang dang muon vao truoc khi bi bat dang nhap
       const from = (location.state as { from?: string } | null)?.from;
       navigate(from || home, { replace: true });

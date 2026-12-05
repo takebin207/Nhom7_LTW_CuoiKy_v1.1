@@ -6,8 +6,8 @@ import { getRooms, getRoomById, createRoom, updateRoom, deleteRoom } from '../co
 const router = Router();
 router.get('/', optionalAuth, getRooms);
 router.get('/:id', getRoomById);
-router.post('/', requireAuth, requireRole('owner'), createRoom);
-router.put('/:id', requireAuth, requireRole('owner'), updateRoom);
-router.delete('/:id', requireAuth, requireRole('owner'), deleteRoom);
+router.post('/', requireAuth, requireRole('owner', 'landlord'), createRoom);
+router.put('/:id', requireAuth, requireRole('owner', 'landlord'), updateRoom);
+router.delete('/:id', requireAuth, requireRole('owner', 'landlord'), deleteRoom);
 
 export default router;

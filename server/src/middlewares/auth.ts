@@ -30,7 +30,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
   next();
 };
 
-// dung sau requireAuth: requireRole('owner')
+// dung sau requireAuth de gioi han role truy cap
 export const requireRole =
   (...roles: Role[]) =>
   (req: Request, res: Response, next: NextFunction) => {

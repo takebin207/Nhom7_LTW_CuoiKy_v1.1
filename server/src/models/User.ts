@@ -1,7 +1,7 @@
 import { Schema, model, type HydratedDocument, type Model } from 'mongoose';
 import bcrypt from 'bcryptjs';
 
-export type Role = 'owner' | 'tenant';
+export type Role = 'owner' | 'landlord' | 'tenant';
 
 export interface IUser {
   name: string;
@@ -34,7 +34,7 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
     password: { type: String, required: true, minlength: 6, select: false },
     phone: { type: String, trim: true, match: [/^0\d{9}$/, 'Số điện thoại phải gồm 10 số, bắt đầu bằng 0'] },
     idCard: { type: String, trim: true },
-    role: { type: String, enum: ['owner', 'tenant'], default: 'tenant' },
+    role: { type: String, enum: ['owner', 'landlord', 'tenant'], default: 'tenant' },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }

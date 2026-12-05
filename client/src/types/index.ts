@@ -1,6 +1,6 @@
 // Kieu du lieu dung chung, moi thanh vien them kieu cua minh vao day (Room, Contract, Invoice...)
 
-export type Role = 'owner' | 'tenant';
+export type Role = 'owner' | 'landlord' | 'tenant';
 
 export interface User {
   _id: string;
