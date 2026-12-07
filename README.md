@@ -60,7 +60,7 @@ Client gọi API qua proxy `/api` của Vite nên không cần cấu hình CORS 
 | MONGO_URI | Chuỗi kết nối MongoDB |
 | JWT_SECRET | Khóa ký JWT |
 | JWT_EXPIRES_IN | Thời hạn token, ví dụ `1d` |
-| CLIENT_URL | Địa chỉ client, dùng cho CORS |
+| CLIENT_URL | Địa chỉ client được phép gọi API (CORS). Nhiều địa chỉ thì cách nhau dấu phẩy |
 
 ## Deploy
 
