@@ -9,7 +9,7 @@ Bài tập lớn cuối kỳ Lập trình Web – Đề 4. React + Express + Mon
 
 | Phần | Link | Nền tảng |
 |---|---|---|
-| Web (client) | https://nhom7-ltw-cuoi-ky-v1-1.vercel.app | Vercel |
+| Web (client) | https://nhatro.takebin.xyz (dự phòng: https://nhom7-ltw-cuoi-ky-v1-1.vercel.app) | Vercel |
 | API (server) | https://nhatro-api.onrender.com | Render (gói Free) |
 | CSDL | MongoDB Atlas, cluster M0, database `nhatro` | Atlas |
 
