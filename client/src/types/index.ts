@@ -78,3 +78,26 @@ export interface Contact {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface OverviewStats {
+  totalRooms: number;
+  rentedRooms: number;
+  emptyRooms: number;
+  totalTenants: number;
+  pendingRepairs: number;
+  totalDebt: number;
+}
+
+export interface RevenueItem {
+  month: string;
+  revenue: number;
+}
+
+export interface DebtorItem {
+  _id: string;
+  month: string;
+  total: number;
+  roomCode: string;
+  tenantName: string;
+  tenantEmail: string;
+}
