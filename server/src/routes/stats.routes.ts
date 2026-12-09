@@ -9,7 +9,7 @@ import {
 
 const router = Router();
 
-router.use(requireAuth, requireRole('owner'));
+router.use(requireAuth, requireRole('owner', 'landlord'));
 
 router.get('/overview', getOverview);
 router.get('/revenue', getRevenue);

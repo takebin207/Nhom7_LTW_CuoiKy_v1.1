@@ -21,6 +21,7 @@ import ContactsPage from './pages/owner/ContactsPage';
 import ContractsPage from './pages/owner/ContractsPage';
 import ContractFormPage from './pages/owner/ContractFormPage';
 import MyRoomPage from './pages/tenant/MyRoomPage';
+import DashboardPage from './pages/owner/DashboardPage';
 
 // Cac trang <ComingSoon /> la cho trong, thanh vien phu trach thay bang trang that
 const App = () => (
@@ -41,7 +42,7 @@ const App = () => (
       {/* Chu tro */}
       <Route path="owner" element={<ProtectedRoute roles={['owner', 'landlord']} />}>
         <Route element={<DashboardLayout />}>
-          <Route index element={<ComingSoon title="Tổng quan" owner="TV6" />} />
+          <Route index element={<DashboardPage />} />
           <Route path="buildings" element={<BuildingsPage />} />
           <Route path="rooms" element={<RoomsPage />} />
           <Route path="contacts" element={<ContactsPage />} />

@@ -40,7 +40,12 @@ export const getOverview = async (_req: Request, res: Response, next: NextFuncti
 
 export const getRevenue = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const year = String(req.query.year || new Date().getFullYear());
+    const rawYear = req.query.year ?? String(new Date().getFullYear());
+    if (typeof rawYear !== 'string' || !/^\d{4}$/.test(rawYear)) {
+      return next(new ApiError(400, 'Tham số năm không hợp lệ (phải gồm 4 chữ số)'));
+    }
+
+    const year = rawYear;
     const Invoice = getModel('Invoice');
 
     const stats = await Invoice.aggregate([
@@ -111,14 +116,18 @@ export const getDebtors = async (_req: Request, res: Response, next: NextFunctio
 export const remindDebtor = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { invoiceId } = req.body as { invoiceId?: string };
-    if (!invoiceId) {
-      throw new ApiError(400, 'Thiếu mã hóa đơn');
+    if (!invoiceId || !mongoose.Types.ObjectId.isValid(invoiceId)) {
+      throw new ApiError(400, 'Mã hóa đơn không hợp lệ');
     }
 
     const Invoice = getModel('Invoice');
-    const invoice = await Invoice.findById(invoiceId)
-      .populate('room', 'code')
-      .populate('tenant', 'name email');
+    const invoice = await Invoice.findById(invoiceId).lean<{
+      room?: mongoose.Types.ObjectId;
+      tenant?: mongoose.Types.ObjectId;
+      month?: string;
+      total?: number;
+      status?: string;
+    }>();
 
     if (!invoice) {
       throw new ApiError(404, 'Không tìm thấy hóa đơn');
@@ -126,20 +135,26 @@ export const remindDebtor = async (req: Request, res: Response, next: NextFuncti
     if (invoice.status === 'paid') {
       throw new ApiError(400, 'Hóa đơn này đã thanh toán');
     }
-    if (!invoice.tenant?.email) {
+
+    const [room, tenant] = await Promise.all([
+      invoice.room ? Room.findById(invoice.room).select('code').lean() : null,
+      invoice.tenant ? User.findById(invoice.tenant).select('name email').lean() : null,
+    ]);
+
+    if (!tenant?.email) {
       throw new ApiError(400, 'Người thuê chưa có email');
     }
 
     const previewUrl = await sendRemindEmail({
-      to: invoice.tenant.email,
-      tenantName: invoice.tenant.name || 'Người thuê',
-      roomCode: invoice.room?.code || 'N/A',
-      month: invoice.month,
+      to: tenant.email,
+      tenantName: tenant.name || 'Người thuê',
+      roomCode: room?.code || 'N/A',
+      month: invoice.month || '',
       total: invoice.total || 0,
     });
 
     res.json({
-      message: `Đã gửi email nhắc nợ tới ${invoice.tenant.email}`,
+      message: `Đã gửi email nhắc nợ tới ${tenant.email}`,
       previewUrl,
     });
   } catch (err) {

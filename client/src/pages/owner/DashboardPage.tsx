@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { statsApi } from '../../api/statsApi';
 import { usePolling } from '../../hooks/usePolling';
 import type { OverviewStats, RevenueItem, DebtorItem } from '../../types';
@@ -10,31 +10,50 @@ export function DashboardPage() {
   const [overview, setOverview] = useState<OverviewStats | null>(null);
   const [revenue, setRevenue] = useState<RevenueItem[]>([]);
   const [debtors, setDebtors] = useState<DebtorItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const requestIdRef = useRef(0);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [ovData, revData, debtData] = await Promise.all([
-        statsApi.getOverview(),
-        statsApi.getRevenue(year),
-        statsApi.getDebtors(),
-      ]);
-      setOverview(ovData);
-      setRevenue(revData.items);
-      setDebtors(debtData.items);
-    } catch (error) {
-      console.error('Lỗi tải dữ liệu dashboard:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, [year]);
+  const loadData = useCallback(
+    async (isBackground = false) => {
+      const currentReqId = ++requestIdRef.current;
+      if (!isBackground) {
+        setLoading(true);
+      }
+
+      try {
+        const [ovData, revData, debtData] = await Promise.all([
+          statsApi.getOverview(),
+          statsApi.getRevenue(year),
+          statsApi.getDebtors(),
+        ]);
+
+        if (currentReqId !== requestIdRef.current) return;
+
+        setOverview(ovData);
+        setRevenue(revData.items);
+        setDebtors(debtData.items);
+      } catch (error) {
+        if (currentReqId === requestIdRef.current) {
+          console.error('Lỗi tải dữ liệu dashboard:', error);
+        }
+      } finally {
+        if (currentReqId === requestIdRef.current && !isBackground) {
+          setLoading(false);
+        }
+      }
+    },
+    [year]
+  );
 
   useEffect(() => {
-    loadData();
+    loadData(false);
   }, [loadData]);
 
-  usePolling(loadData, 60000);
+  const handlePolling = useCallback(() => {
+    loadData(true);
+  }, [loadData]);
+
+  usePolling(handlePolling, 60000);
 
   return (
     <div className="space-y-6">
