@@ -79,14 +79,15 @@ export interface Contact {
   updatedAt: string;
 }
 
-
 export interface OverviewStats {
   totalRooms: number;
   rentedRooms: number;
   emptyRooms: number;
   totalTenants: number;
+  repairingRooms?: number;
   pendingRepairs: number;
   totalDebt: number;
+  monthlyRevenue?: number;
 }
 
 export interface RevenueItem {

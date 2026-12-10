@@ -5,6 +5,9 @@ import Room from '../models/Room.js';
 import User from '../models/User.js';
 import { sendRemindEmail } from '../services/mailService.js';
 
+const REMIND_COOLDOWN_MS = 30 * 1000;
+const lastRemindedMap = new Map<string, number>();
+
 const getModel = (name: string) => {
   return mongoose.models[name] || mongoose.model(name, new mongoose.Schema({}, { strict: false }));
 };
@@ -14,24 +17,44 @@ export const getOverview = async (_req: Request, res: Response, next: NextFuncti
     const Invoice = getModel('Invoice');
     const RepairRequest = getModel('RepairRequest');
 
-    const totalRooms = await Room.countDocuments();
-    const rentedRooms = await Room.countDocuments({ status: 'rented' });
-    const emptyRooms = await Room.countDocuments({ status: 'empty' });
-    const totalTenants = await User.countDocuments({ role: 'tenant', isActive: true });
-    const pendingRepairs = await RepairRequest.countDocuments({ status: { $ne: 'done' } });
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
-    const debtResult = await Invoice.aggregate([
-      { $match: { status: 'unpaid' } },
-      { $group: { _id: null, totalDebt: { $sum: '$total' } } },
+    const [
+      totalRooms,
+      rentedRooms,
+      emptyRooms,
+      repairingRooms,
+      totalTenants,
+      pendingRepairs,
+      debtResult,
+      monthlyRevResult,
+    ] = await Promise.all([
+      Room.countDocuments(),
+      Room.countDocuments({ status: 'rented' }),
+      Room.countDocuments({ status: 'empty' }),
+      Room.countDocuments({ status: { $in: ['maintenance', 'repairing'] } }),
+      User.countDocuments({ role: 'tenant', isActive: true }),
+      RepairRequest.countDocuments({ status: { $ne: 'done' } }),
+      Invoice.aggregate([
+        { $match: { status: 'unpaid' } },
+        { $group: { _id: null, totalDebt: { $sum: '$total' } } },
+      ]),
+      Invoice.aggregate([
+        { $match: { status: 'paid', month: currentMonth } },
+        { $group: { _id: null, monthlyRevenue: { $sum: '$total' } } },
+      ]),
     ]);
 
     res.json({
       totalRooms,
       rentedRooms,
       emptyRooms,
+      repairingRooms,
       totalTenants,
       pendingRepairs,
       totalDebt: debtResult[0]?.totalDebt || 0,
+      monthlyRevenue: monthlyRevResult[0]?.monthlyRevenue || 0,
     });
   } catch (err) {
     next(err);
@@ -120,6 +143,13 @@ export const remindDebtor = async (req: Request, res: Response, next: NextFuncti
       throw new ApiError(400, 'Mã hóa đơn không hợp lệ');
     }
 
+    const now = Date.now();
+    const lastSent = lastRemindedMap.get(invoiceId);
+    if (lastSent && now - lastSent < REMIND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((REMIND_COOLDOWN_MS - (now - lastSent)) / 1000);
+      throw new ApiError(429, `Vui lòng đợi ${waitSec} giây trước khi gửi nhắc nợ lại`);
+    }
+
     const Invoice = getModel('Invoice');
     const invoice = await Invoice.findById(invoiceId).lean<{
       room?: mongoose.Types.ObjectId;
@@ -152,6 +182,8 @@ export const remindDebtor = async (req: Request, res: Response, next: NextFuncti
       month: invoice.month || '',
       total: invoice.total || 0,
     });
+
+    lastRemindedMap.set(invoiceId, Date.now());
 
     res.json({
       message: `Đã gửi email nhắc nợ tới ${tenant.email}`,
