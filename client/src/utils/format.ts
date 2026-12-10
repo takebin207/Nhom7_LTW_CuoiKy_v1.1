@@ -8,3 +8,15 @@ export const formatMonth = (m?: string) => {
   const [y, mm] = m.split('-');
   return `Tháng ${Number(mm)}/${y}`;
 };
+
+export const formatDateTime = (d?: string | Date) =>
+  d ? new Date(d).toLocaleString('vi-VN') : '';
+
+// Chuyen duong dan /uploads/... thanh URL day du khi deploy khac domain
+export const getUploadUrl = (filePath: string) => {
+  if (!filePath) return '';
+  if (filePath.startsWith('http')) return filePath;
+  const apiUrl = import.meta.env.VITE_API_URL || '';
+  const serverOrigin = apiUrl.endsWith('/api') ? apiUrl.slice(0, -4) : apiUrl;
+  return `${serverOrigin}${filePath}`;
+};

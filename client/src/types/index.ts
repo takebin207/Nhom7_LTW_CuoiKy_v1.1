@@ -95,3 +95,52 @@ export interface Contract {
   createdAt: string;
   updatedAt: string;
 }
+
+// --- TV4: Chi so dien nuoc & Yeu cau sua chua ---
+
+export interface ReadingRoomInfo {
+  _id: string;
+  code: string;
+  building?: {
+    _id: string;
+    name: string;
+  };
+}
+
+export interface ReadingRowApi {
+  room: ReadingRoomInfo;
+  month: string;
+  elecOld: number;
+  elecNew: number | null;
+  waterOld: number;
+  waterNew: number | null;
+  hasInvoice?: boolean;
+  saved?: boolean;
+}
+
+export interface ReadingCellError {
+  room: string;
+  field: string;
+  message: string;
+}
+
+export type RepairStatus = 'new' | 'processing' | 'done';
+
+export interface RepairHistoryItem {
+  status: RepairStatus;
+  note: string;
+  at: string;
+}
+
+export interface RepairRequest {
+  _id: string;
+  room: Room;
+  tenant: User;
+  title: string;
+  description: string;
+  images: string[];
+  status: RepairStatus;
+  history: RepairHistoryItem[];
+  createdAt: string;
+  updatedAt: string;
+}
