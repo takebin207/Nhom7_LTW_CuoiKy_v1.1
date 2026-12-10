@@ -4,7 +4,7 @@ import { requireAuth, requireRole } from '../middlewares/auth.js';
 
 const router = Router();
 
-router.use(requireAuth, requireRole('owner'));
+router.use(requireAuth, requireRole('owner', 'landlord'));
 
 router.get('/', getReadings);
 router.post('/bulk', bulkSaveReadings);

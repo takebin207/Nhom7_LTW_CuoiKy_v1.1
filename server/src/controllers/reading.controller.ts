@@ -26,17 +26,6 @@ const getCurrentMonth = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 };
 
-const getPrevMonth = (month: string) => {
-  const [yearStr, monthStr] = month.split('-');
-  let year = Number(yearStr);
-  let m = Number(monthStr) - 1;
-  if (m === 0) {
-    m = 12;
-    year -= 1;
-  }
-  return `${year}-${String(m).padStart(2, '0')}`;
-};
-
 // Lay danh sach cac roomId da phat hanh hoa don trong thang (tranh sua chi so sau khi xuat hoa don)
 const getInvoicedRoomIds = async (roomIds: Types.ObjectId[], month: string): Promise<Set<string>> => {
   const db = mongoose.connection.db;
@@ -89,16 +78,22 @@ export const getReadings = async (req: Request, res: Response) => {
     .sort({ code: 1 });
 
   const roomIds = rooms.map((r) => r._id);
-  const prevMonth = getPrevMonth(month);
 
   const [currentReadings, prevReadings, invoicedRoomIds] = await Promise.all([
     Reading.find({ room: { $in: roomIds }, month }),
-    Reading.find({ room: { $in: roomIds }, month: prevMonth }),
+    // Lay lan ghi gan nhat truoc thang dang xem (tranh bi ve 0 neu bi sot 1 thang)
+    Reading.find({ room: { $in: roomIds }, month: { $lt: month } }).sort({ month: -1 }),
     getInvoicedRoomIds(roomIds, month),
   ]);
 
   const currentMap = new Map(currentReadings.map((r) => [String(r.room), r]));
-  const prevMap = new Map(prevReadings.map((r) => [String(r.room), r]));
+  const prevMap = new Map<string, (typeof prevReadings)[number]>();
+  for (const reading of prevReadings) {
+    const key = String(reading.room);
+    if (!prevMap.has(key)) {
+      prevMap.set(key, reading);
+    }
+  }
 
   const rows = rooms.map((room) => {
     const id = String(room._id);

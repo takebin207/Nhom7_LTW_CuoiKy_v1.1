@@ -11,8 +11,8 @@ const router = Router();
 
 router.use(requireAuth);
 
-router.get('/', requireRole('owner', 'tenant'), getRepairRequests);
+router.get('/', requireRole('owner', 'landlord', 'tenant'), getRepairRequests);
 router.post('/', requireRole('tenant'), uploadRepairImages, createRepairRequest);
-router.patch('/:id/status', requireRole('owner'), updateRepairStatus);
+router.patch('/:id/status', requireRole('owner', 'landlord'), updateRepairStatus);
 
 export default router;
