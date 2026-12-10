@@ -20,7 +20,11 @@ import RoomsPage from './pages/owner/RoomsPage';
 import ContactsPage from './pages/owner/ContactsPage';
 import ContractsPage from './pages/owner/ContractsPage';
 import ContractFormPage from './pages/owner/ContractFormPage';
+import ReadingsPage from './pages/owner/ReadingsPage';
+import OwnerRepairsPage from './pages/owner/RepairsPage';
 import MyRoomPage from './pages/tenant/MyRoomPage';
+import TenantRepairsPage from './pages/tenant/RepairsPage';
+import RepairFormPage from './pages/tenant/RepairFormPage';
 
 // Cac trang <ComingSoon /> la cho trong, thanh vien phu trach thay bang trang that
 const App = () => (
@@ -50,8 +54,8 @@ const App = () => (
           <Route path="tenants/:id" element={<TenantFormPage />} />
           <Route path="contracts" element={<ContractsPage />} />
           <Route path="contracts/new" element={<ContractFormPage />} />
-          <Route path="readings" element={<ComingSoon title="Chỉ số điện nước" owner="TV4" />} />
-          <Route path="repairs" element={<ComingSoon title="Yêu cầu sửa chữa" owner="TV4" />} />
+          <Route path="readings" element={<ReadingsPage />} />
+          <Route path="repairs" element={<OwnerRepairsPage />} />
           <Route path="invoices" element={<ComingSoon title="Hóa đơn" owner="TV5" />} />
         </Route>
       </Route>
@@ -61,7 +65,8 @@ const App = () => (
         <Route element={<DashboardLayout />}>
           <Route index element={<MyRoomPage />} />
           <Route path="invoices" element={<ComingSoon title="Hóa đơn của tôi" owner="TV5" />} />
-          <Route path="repairs" element={<ComingSoon title="Yêu cầu sửa chữa" owner="TV4" />} />
+          <Route path="repairs" element={<TenantRepairsPage />} />
+          <Route path="repairs/new" element={<RepairFormPage />} />
         </Route>
       </Route>
 
