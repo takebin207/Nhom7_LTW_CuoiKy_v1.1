@@ -144,3 +144,56 @@ export interface RepairRequest {
   createdAt: string;
   updatedAt: string;
 }
+
+// --- TV5: Hoa don ---
+
+export type InvoiceStatus = 'unpaid' | 'paid';
+
+export interface InvoiceElecTierBreakdown {
+  from: number;
+  to: number | null;
+  used: number;
+  price: number;
+  amount: number;
+}
+
+export interface InvoiceElecCharge {
+  old: number;
+  new: number;
+  used: number;
+  unitPrice: number;
+  amount: number;
+  tiers: InvoiceElecTierBreakdown[];
+}
+
+export interface InvoiceWaterCharge {
+  old: number;
+  new: number;
+  used: number;
+  unitPrice: number;
+  amount: number;
+}
+
+export interface Invoice {
+  _id: string;
+  room: Room;
+  contract: Contract;
+  tenant: User;
+  month: string;
+  rent: number;
+  elec: InvoiceElecCharge;
+  water: InvoiceWaterCharge;
+  serviceFee: number;
+  total: number;
+  status: InvoiceStatus;
+  paidAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GenerateInvoicesResult {
+  message: string;
+  created: Invoice[];
+  skipped: Array<{ roomId: string; roomCode: string; reason: string }>;
+  missingReadings: Array<{ roomId: string; roomCode: string }>;
+}
