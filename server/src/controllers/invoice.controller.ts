@@ -12,6 +12,27 @@ import { escapeRegex, getPaging, pagedResult } from '../utils/pagination.js';
 
 const MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+const getMonthRange = (month: string) => {
+  const [year, monthNum] = month.split('-').map(Number);
+  const monthStart = new Date(Date.UTC(year, monthNum - 1, 1, 0, 0, 0, 0));
+  const monthEnd = new Date(Date.UTC(year, monthNum, 0, 23, 59, 59, 999));
+  return { monthStart, monthEnd };
+};
+
+// Chon hop dong co hieu luc trong thang can xuat hoa don (bao gom hop dong da ket thuc trong thang do)
+const contractForMonthFilter = (roomFilter: Types.ObjectId | { $in: Types.ObjectId[] }, month: string) => {
+  const { monthStart, monthEnd } = getMonthRange(month);
+  return {
+    room: roomFilter,
+    startDate: { $lte: monthEnd },
+    $or: [
+      { status: 'active' },
+      { status: 'ended', endedAt: { $gte: monthStart } },
+      { status: 'ended', endedAt: { $exists: false }, endDate: { $gte: monthStart } },
+    ],
+  };
+};
+
 const populateInvoice = [
   {
     path: 'room',
@@ -65,9 +86,12 @@ export const generateInvoices = async (req: Request, res: Response) => {
       throw new ApiError(409, `Phòng ${roomDoc.code} đã có hóa đơn tháng ${month}`);
     }
 
-    const contract = await Contract.findOne({ room: roomDoc._id, status: 'active' });
+    const contract = await Contract.findOne(contractForMonthFilter(roomDoc._id, month)).sort({
+      startDate: -1,
+      createdAt: -1,
+    });
     if (!contract) {
-      throw new ApiError(400, `Phòng ${roomDoc.code} hiện không có hợp đồng hiệu lực`);
+      throw new ApiError(400, `Phòng ${roomDoc.code} không có hợp đồng hiệu lực trong tháng ${month}`);
     }
 
     const reading = await Reading.findOne({ room: roomDoc._id, month });
@@ -128,11 +152,24 @@ export const generateInvoices = async (req: Request, res: Response) => {
   const roomMap = new Map(rooms.map((r) => [r._id.toString(), r]));
   const roomIds = rooms.map((r) => r._id);
 
-  const [contracts, readings, existingInvoices] = await Promise.all([
-    Contract.find({ room: { $in: roomIds }, status: 'active' }),
+  const [matchingContracts, readings, existingInvoices] = await Promise.all([
+    Contract.find(contractForMonthFilter({ $in: roomIds }, month)).sort({
+      startDate: -1,
+      createdAt: -1,
+    }),
     Reading.find({ room: { $in: roomIds }, month }),
     Invoice.find({ room: { $in: roomIds }, month }).select('room'),
   ]);
+
+  const contracts = Array.from(
+    matchingContracts
+      .reduce((map, c) => {
+        const key = c.room.toString();
+        if (!map.has(key)) map.set(key, c);
+        return map;
+      }, new Map<string, (typeof matchingContracts)[number]>())
+      .values()
+  );
 
   const readingByRoom = new Map(readings.map((rd) => [rd.room.toString(), rd]));
   const existingRoomSet = new Set(existingInvoices.map((inv) => inv.room.toString()));
