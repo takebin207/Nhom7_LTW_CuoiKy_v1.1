@@ -7,6 +7,7 @@ import contactRoutes from './contacts.routes.js';
 import contractRoutes from './contracts.routes.js';
 import readingRoutes from './readings.routes.js';
 import repairRoutes from './repairRequests.routes.js';
+import invoiceRoutes from './invoices.routes.js';
 
 const router = Router();
 
@@ -18,9 +19,9 @@ router.use('/contacts', contactRoutes);
 router.use('/contracts', contractRoutes);
 router.use('/readings', readingRoutes);
 router.use('/repair-requests', repairRoutes);
+router.use('/invoices', invoiceRoutes);
 
 // Cac thanh vien them router cua minh o day:
-// router.use('/invoices', invoiceRoutes);        // TV5
 // router.use('/stats', statRoutes);              // TV6
 
 export default router;
