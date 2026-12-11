@@ -50,7 +50,7 @@ const RepairFormPage = () => {
       return;
     }
 
-    const nextItems: SelectedImage[] = [];
+    // Kiem tra tat ca file truoc khi tao URL xem truoc de tranh ro ri bo nho neu co anh loi
     for (const file of picked) {
       if (!ALLOWED_TYPES.includes(file.type)) {
         setErrors((prev) => ({ ...prev, images: 'Chỉ nhận ảnh định dạng jpg, png hoặc webp' }));
@@ -60,11 +60,12 @@ const RepairFormPage = () => {
         setErrors((prev) => ({ ...prev, images: `Ảnh "${file.name}" vượt quá 2MB` }));
         return;
       }
-      nextItems.push({
-        file,
-        previewUrl: URL.createObjectURL(file),
-      });
     }
+
+    const nextItems: SelectedImage[] = picked.map((file) => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
 
     setImages((prev) => [...prev, ...nextItems]);
     setErrors((prev) => ({ ...prev, images: '' }));

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import mongoose, { Types } from 'mongoose';
 import Building from '../models/Building.js';
+import Contract from '../models/Contract.js';
 import Room from '../models/Room.js';
 import Reading from '../models/Reading.js';
 import ApiError from '../utils/ApiError.js';
@@ -72,8 +73,31 @@ export const getReadings = async (req: Request, res: Response) => {
     buildingFilter = buildingId;
   }
 
-  // Chi lay cac phong dang thue de nhap chi so dien nuoc
-  const rooms = await Room.find({ building: buildingFilter, status: 'rented' })
+  // Lay cac phong dang thue, hoac co hop dong ket thuc trong thang, hoac da co chi so thang nay
+  const [yearNum, monthNum] = month.split('-').map(Number);
+  const startOfMonth = new Date(Date.UTC(yearNum, monthNum - 1, 1));
+  const startOfNextMonth = new Date(Date.UTC(yearNum, monthNum, 1));
+
+  const buildingRoomIds = await Room.find({ building: buildingFilter }).distinct('_id');
+  const [endedRoomIds, existingReadingRoomIds] = await Promise.all([
+    Contract.find({
+      room: { $in: buildingRoomIds },
+      status: 'ended',
+      endedAt: { $gte: startOfMonth, $lt: startOfNextMonth },
+    }).distinct('room'),
+    Reading.find({
+      room: { $in: buildingRoomIds },
+      month,
+    }).distinct('room'),
+  ]);
+
+  const rooms = await Room.find({
+    building: buildingFilter,
+    $or: [
+      { status: 'rented' },
+      { _id: { $in: [...endedRoomIds, ...existingReadingRoomIds] } },
+    ],
+  })
     .populate('building', 'name')
     .sort({ code: 1 });
 
@@ -139,6 +163,37 @@ export const bulkSaveReadings = async (req: Request, res: Response) => {
 
   const invoicedRoomIds = await getInvoicedRoomIds(requestedRoomIds, month);
 
+  // Tim ban ghi chi so gan nhat phia sau thang dang luu cho tung phong
+  const nextReadingsList = await Reading.find({
+    room: { $in: requestedRoomIds },
+    month: { $gt: month },
+  }).sort({ month: 1 });
+
+  const nextReadingMap = new Map<string, (typeof nextReadingsList)[number]>();
+  for (const reading of nextReadingsList) {
+    const key = String(reading.room);
+    if (!nextReadingMap.has(key)) {
+      nextReadingMap.set(key, reading);
+    }
+  }
+
+  // Kiem tra cac thang sau do da phat hanh hoa don chua
+  const db = mongoose.connection.db;
+  const nextInvoicedSet = new Set<string>();
+  if (db && nextReadingMap.size > 0) {
+    const nextConditions = Array.from(nextReadingMap.values()).map((r) => ({
+      room: r.room,
+      month: r.month,
+    }));
+    const nextInvoices = await db
+      .collection('invoices')
+      .find({ $or: nextConditions }, { projection: { room: 1 } })
+      .toArray();
+    for (const inv of nextInvoices) {
+      nextInvoicedSet.add(String(inv.room));
+    }
+  }
+
   const rowErrors: ReadingRowError[] = [];
   const validItems: {
     room: string;
@@ -181,7 +236,56 @@ export const bulkSaveReadings = async (req: Request, res: Response) => {
       rowErrors.push({ room: roomId, field: 'waterNew', message: 'Chỉ số nước mới phải >= chỉ số cũ' });
     }
 
-    if (elecOld !== null && elecNew !== null && waterOld !== null && waterNew !== null && elecNew >= elecOld && waterNew >= waterOld) {
+    // Neu co ban ghi o thang ke tiep, kiem tra va tranh lam sai chi so/hoa don thang sau
+    const nextReading = nextReadingMap.get(roomId);
+    let nextConflict = false;
+    if (nextReading && elecNew !== null && waterNew !== null) {
+      const changedNextOld = nextReading.elecOld !== elecNew || nextReading.waterOld !== waterNew;
+      if (changedNextOld && nextInvoicedSet.has(roomId)) {
+        if (nextReading.elecOld !== elecNew) {
+          rowErrors.push({
+            room: roomId,
+            field: 'elecNew',
+            message: `Tháng sau (${nextReading.month}) đã có hóa đơn, không thể sửa điện mới`,
+          });
+        }
+        if (nextReading.waterOld !== waterNew) {
+          rowErrors.push({
+            room: roomId,
+            field: 'waterNew',
+            message: `Tháng sau (${nextReading.month}) đã có hóa đơn, không thể sửa nước mới`,
+          });
+        }
+        nextConflict = true;
+      } else {
+        if (elecNew > nextReading.elecNew) {
+          rowErrors.push({
+            room: roomId,
+            field: 'elecNew',
+            message: `Điện mới không được vượt quá điện mới tháng sau (${nextReading.month}: ${nextReading.elecNew})`,
+          });
+          nextConflict = true;
+        }
+        if (waterNew > nextReading.waterNew) {
+          rowErrors.push({
+            room: roomId,
+            field: 'waterNew',
+            message: `Nước mới không được vượt quá nước mới tháng sau (${nextReading.month}: ${nextReading.waterNew})`,
+          });
+          nextConflict = true;
+        }
+      }
+    }
+
+    if (
+      !nextConflict &&
+      elecOld !== null &&
+      elecNew !== null &&
+      waterOld !== null &&
+      waterNew !== null &&
+      elecNew >= elecOld &&
+      waterNew >= waterOld
+    ) {
       validItems.push({ room: roomId, elecOld, elecNew, waterOld, waterNew });
     }
   }
@@ -204,6 +308,14 @@ export const bulkSaveReadings = async (req: Request, res: Response) => {
       },
       { upsert: true, new: true, runValidators: true }
     );
+
+    // Dong bo chi so cu cua thang ke tiep neu da co ban ghi
+    const nextReading = nextReadingMap.get(item.room);
+    if (nextReading && (nextReading.elecOld !== item.elecNew || nextReading.waterOld !== item.waterNew)) {
+      nextReading.elecOld = item.elecNew;
+      nextReading.waterOld = item.waterNew;
+      await nextReading.save();
+    }
   }
 
   res.json({ message: `Đã lưu chỉ số cho ${validItems.length} phòng`, count: validItems.length });

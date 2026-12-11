@@ -42,7 +42,7 @@ const OwnerRepairsPage = () => {
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const { data, loading, error, refetch, setData } = useFetch(
+  const { data, loading, error, refetch } = useFetch(
     () => repairApi.getAll({ status: status || undefined, page, limit: 10 }),
     [status, page]
   );
@@ -61,15 +61,11 @@ const OwnerRepairsPage = () => {
         note: note.trim() || undefined,
       });
 
-      setData((prev) =>
-        prev
-          ? { ...prev, items: prev.items.map((r) => (r._id === updated._id ? updated : r)) }
-          : prev
-      );
       if (detail?._id === updated._id) setDetail(updated);
 
       dispatch(addToast(`Đã chuyển sang trạng thái "${REPAIR_STATUS_LABEL[updated.status]}"`));
       setUpdating(null);
+      refetch();
     } catch (err) {
       dispatch(addToast((err as ApiError).message, 'error'));
     } finally {

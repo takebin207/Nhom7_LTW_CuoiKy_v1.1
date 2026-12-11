@@ -22,6 +22,8 @@ import {
 import { formatMonth } from '../../utils/format';
 import type { ApiError, ReadingCellError } from '../../types';
 
+const MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
+
 const getCurrentMonth = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -83,16 +85,34 @@ const ReadingsPage = () => {
     dispatch(updateCell({ roomId, field, value }));
   };
 
+  const isValidMonth = MONTH_REGEX.test(month);
+  const hasStaleRows = rows.some((row) => row.month !== month);
+
   const handleSaveAll = async () => {
+    if (loading || error || !isValidMonth || hasStaleRows) {
+      dispatch(addToast('Dữ liệu chưa sẵn sàng hoặc không khớp tháng đang chọn', 'error'));
+      return;
+    }
+
     const editableRows = rows.filter((row) => !row.hasInvoice);
     if (editableRows.length === 0) {
       dispatch(addToast('Không có phòng nào có thể lưu chỉ số', 'error'));
       return;
     }
 
-    // Kiem tra tat ca cac dong truoc khi gui len server
+    // Bo qua cac phong chua nhap gi (ca dien moi va nuoc moi deu de trong)
+    const rowsToSave = editableRows.filter(
+      (row) => row.saved || row.elecNew.trim() !== '' || row.waterNew.trim() !== ''
+    );
+    if (rowsToSave.length === 0) {
+      dispatch(addToast('Vui lòng nhập chỉ số cho ít nhất 1 phòng', 'error'));
+      inputRefs.current[`${editableRows[0].room._id}-elecNew`]?.focus();
+      return;
+    }
+
+    // Kiem tra cac dong co nhap du lieu truoc khi gui len server
     const allErrors: ReadingCellError[] = [];
-    for (const row of editableRows) {
+    for (const row of rowsToSave) {
       const errs = validateReadingRow(row, true);
       for (const [field, message] of Object.entries(errs)) {
         allErrors.push({ room: row.room._id, field, message });
@@ -106,7 +126,7 @@ const ReadingsPage = () => {
       return;
     }
 
-    const items: ReadingBulkItem[] = editableRows.map((row) => ({
+    const items: ReadingBulkItem[] = rowsToSave.map((row) => ({
       room: row.room._id,
       elecOld: Number(row.elecOld),
       elecNew: Number(row.elecNew),
@@ -146,7 +166,11 @@ const ReadingsPage = () => {
         title="Chỉ số điện nước"
         subtitle={`Ghi chỉ số ${formatMonth(month)} cho các phòng đang thuê`}
       >
-        <Button onClick={handleSaveAll} loading={saving} disabled={loading || rows.length === 0}>
+        <Button
+          onClick={handleSaveAll}
+          loading={saving}
+          disabled={loading || Boolean(error) || !isValidMonth || hasStaleRows || rows.length === 0}
+        >
           Lưu tất cả
         </Button>
       </PageHeader>
@@ -160,7 +184,7 @@ const ReadingsPage = () => {
             id="reading-month"
             type="month"
             value={month}
-            onChange={(e) => setMonth(e.target.value)}
+            onChange={(e) => setMonth(e.target.value || getCurrentMonth())}
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500 dark:border-slate-600 dark:bg-slate-900"
           />
         </div>
