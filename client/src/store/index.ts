@@ -1,10 +1,11 @@
 import { configureStore } from '@reduxjs/toolkit';
 import toastReducer from './toastSlice';
+import readingReducer from './readingSlice';
 
 const store = configureStore({
   reducer: {
     toast: toastReducer,
-    // reading: readingReducer,   // TV4
+    reading: readingReducer,
     // invoice: invoiceReducer,   // TV5
   },
 });
