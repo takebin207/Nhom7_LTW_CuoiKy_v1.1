@@ -11,7 +11,7 @@ Xem thiết kế chung (collection, API, route) trong [PLAN.md](PLAN.md).
 | TV3 | Lê Đức Anh (leteo091107-hue) | Hợp đồng, trang "Phòng của tôi" | contracts | TV1, TV2 |
 | TV4 | _chưa phân_ | Chỉ số điện nước, yêu cầu sửa chữa | readings, repairrequests | TV2, TV3 |
 | TV5 | _chưa phân_ | Hóa đơn, xuất PDF, giá điện bậc thang | invoices | TV3, TV4 |
-| TV6 | _chưa phân_ | Dashboard thống kê, biểu đồ, email nhắc nợ | (dùng invoices, rooms) | TV5 |
+| TV6 | Lê Tiến Mạnh (B25DCTV055-LeTienManh) | Dashboard thống kê, biểu đồ, email nhắc nợ | (dùng invoices, rooms) | TV5 |
 
 ---
 

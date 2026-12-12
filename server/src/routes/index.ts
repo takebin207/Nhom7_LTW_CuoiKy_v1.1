@@ -6,6 +6,9 @@ import roomRoutes from './rooms.routes.js';
 import contactRoutes from './contacts.routes.js';
 import statsRoutes from './stats.routes.js';
 import contractRoutes from './contracts.routes.js';
+import readingRoutes from './readings.routes.js';
+import repairRoutes from './repairRequests.routes.js';
+import invoiceRoutes from './invoices.routes.js';
 
 const router = Router();
 
@@ -15,6 +18,9 @@ router.use('/buildings', buildingRoutes);
 router.use('/rooms', roomRoutes);
 router.use('/contacts', contactRoutes);
 router.use('/contracts', contractRoutes);
-router.use('/stats', statsRoutes);           
+router.use('/stats', statsRoutes);
+router.use('/readings', readingRoutes);
+router.use('/repair-requests', repairRoutes);
+router.use('/invoices', invoiceRoutes);
 
 export default router;

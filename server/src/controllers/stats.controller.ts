@@ -1,6 +1,8 @@
 import type { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import ApiError from '../utils/ApiError.js';
+import Building from '../models/Building.js';
+import Invoice from '../models/Invoice.js';
 import Room from '../models/Room.js';
 import User from '../models/User.js';
 import { sendRemindEmail } from '../services/mailService.js';
@@ -8,14 +10,55 @@ import { sendRemindEmail } from '../services/mailService.js';
 const REMIND_COOLDOWN_MS = 30 * 1000;
 const lastRemindedMap = new Map<string, number>();
 
-const getModel = (name: string) => {
+type AuthUser = {
+  _id?: mongoose.Types.ObjectId | string;
+  id?: mongoose.Types.ObjectId | string;
+  userId?: mongoose.Types.ObjectId | string;
+};
+
+const getDynamicModel = (name: string) => {
   return mongoose.models[name] || mongoose.model(name, new mongoose.Schema({}, { strict: false }));
 };
 
-export const getOverview = async (_req: Request, res: Response, next: NextFunction) => {
+const getOwnerObjectId = (req: Request): mongoose.Types.ObjectId => {
+  const user = (req as Request & { user?: AuthUser }).user;
+  const rawId = user?._id ?? user?.id ?? user?.userId;
+  if (!rawId || !mongoose.Types.ObjectId.isValid(String(rawId))) {
+    throw new ApiError(401, 'Chưa đăng nhập');
+  }
+  return new mongoose.Types.ObjectId(String(rawId));
+};
+
+const getOwnerRoomIds = async (ownerId: mongoose.Types.ObjectId): Promise<mongoose.Types.ObjectId[]> => {
+  const buildings = await Building.find({ owner: ownerId }).select('_id').lean();
+  const buildingIds = buildings.map((b) => b._id);
+  if (buildingIds.length === 0) return [];
+
+  const rooms = await Room.find({ building: { $in: buildingIds } }).select('_id').lean();
+  return rooms.map((r) => new mongoose.Types.ObjectId(String(r._id)));
+};
+
+export const getOverview = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const Invoice = getModel('Invoice');
-    const RepairRequest = getModel('RepairRequest');
+    const ownerId = getOwnerObjectId(req);
+    const roomIds = await getOwnerRoomIds(ownerId);
+
+    if (roomIds.length === 0) {
+      res.json({
+        totalRooms: 0,
+        rentedRooms: 0,
+        emptyRooms: 0,
+        repairingRooms: 0,
+        totalTenants: 0,
+        pendingRepairs: 0,
+        totalDebt: 0,
+        monthlyRevenue: 0,
+      });
+      return;
+    }
+
+    const RepairRequest = getDynamicModel('RepairRequest');
+    const Contract = mongoose.models.Contract;
 
     const now = new Date();
     const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -25,33 +68,39 @@ export const getOverview = async (_req: Request, res: Response, next: NextFuncti
       rentedRooms,
       emptyRooms,
       repairingRooms,
-      totalTenants,
+      contractTenantIds,
+      invoiceTenantIds,
       pendingRepairs,
       debtResult,
       monthlyRevResult,
     ] = await Promise.all([
-      Room.countDocuments(),
-      Room.countDocuments({ status: 'rented' }),
-      Room.countDocuments({ status: 'empty' }),
-      Room.countDocuments({ status: { $in: ['maintenance', 'repairing'] } }),
-      User.countDocuments({ role: 'tenant', isActive: true }),
-      RepairRequest.countDocuments({ status: { $ne: 'done' } }),
+      Room.countDocuments({ _id: { $in: roomIds } }),
+      Room.countDocuments({ _id: { $in: roomIds }, status: 'rented' }),
+      Room.countDocuments({ _id: { $in: roomIds }, status: 'empty' }),
+      Room.countDocuments({ _id: { $in: roomIds }, status: 'repairing' }),
+      Contract ? Contract.distinct('tenant', { room: { $in: roomIds } }) : Promise.resolve([]),
+      Invoice.distinct('tenant', { room: { $in: roomIds } }),
+      RepairRequest.countDocuments({ room: { $in: roomIds }, status: { $ne: 'done' } }),
       Invoice.aggregate([
-        { $match: { status: 'unpaid' } },
+        { $match: { room: { $in: roomIds }, status: 'unpaid' } },
         { $group: { _id: null, totalDebt: { $sum: '$total' } } },
       ]),
       Invoice.aggregate([
-        { $match: { status: 'paid', month: currentMonth } },
+        { $match: { room: { $in: roomIds }, status: 'paid', month: currentMonth } },
         { $group: { _id: null, monthlyRevenue: { $sum: '$total' } } },
       ]),
     ]);
+
+    const uniqueTenantIds = new Set(
+      [...contractTenantIds, ...invoiceTenantIds].filter(Boolean).map((id) => String(id))
+    );
 
     res.json({
       totalRooms,
       rentedRooms,
       emptyRooms,
       repairingRooms,
-      totalTenants,
+      totalTenants: uniqueTenantIds.size,
       pendingRepairs,
       totalDebt: debtResult[0]?.totalDebt || 0,
       monthlyRevenue: monthlyRevResult[0]?.monthlyRevenue || 0,
@@ -68,13 +117,23 @@ export const getRevenue = async (req: Request, res: Response, next: NextFunction
       return next(new ApiError(400, 'Tham số năm không hợp lệ (phải gồm 4 chữ số)'));
     }
 
+    const ownerId = getOwnerObjectId(req);
+    const roomIds = await getOwnerRoomIds(ownerId);
     const year = rawYear;
-    const Invoice = getModel('Invoice');
 
-    const stats = await Invoice.aggregate([
-      { $match: { status: 'paid', month: { $regex: `^${year}-` } } },
-      { $group: { _id: '$month', revenue: { $sum: '$total' } } },
-    ]);
+    const stats =
+      roomIds.length === 0
+        ? []
+        : await Invoice.aggregate([
+            {
+              $match: {
+                room: { $in: roomIds },
+                status: 'paid',
+                month: { $regex: `^${year}-` },
+              },
+            },
+            { $group: { _id: '$month', revenue: { $sum: '$total' } } },
+          ]);
 
     const items = [];
     for (let i = 1; i <= 12; i++) {
@@ -93,12 +152,18 @@ export const getRevenue = async (req: Request, res: Response, next: NextFunction
   }
 };
 
-export const getDebtors = async (_req: Request, res: Response, next: NextFunction) => {
+export const getDebtors = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const Invoice = getModel('Invoice');
+    const ownerId = getOwnerObjectId(req);
+    const roomIds = await getOwnerRoomIds(ownerId);
+
+    if (roomIds.length === 0) {
+      res.json({ items: [], total: 0 });
+      return;
+    }
 
     const items = await Invoice.aggregate([
-      { $match: { status: 'unpaid' } },
+      { $match: { room: { $in: roomIds }, status: 'unpaid' } },
       {
         $lookup: {
           from: 'rooms',
@@ -138,9 +203,26 @@ export const getDebtors = async (_req: Request, res: Response, next: NextFunctio
 
 export const remindDebtor = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const ownerId = getOwnerObjectId(req);
+
     const { invoiceId } = req.body as { invoiceId?: string };
     if (!invoiceId || !mongoose.Types.ObjectId.isValid(invoiceId)) {
       throw new ApiError(400, 'Mã hóa đơn không hợp lệ');
+    }
+
+    const invoice = await Invoice.findById(invoiceId).lean();
+    if (!invoice) {
+      throw new ApiError(404, 'Không tìm thấy hóa đơn');
+    }
+
+    const roomIds = await getOwnerRoomIds(ownerId);
+    const isOwnedRoom = roomIds.some((id) => id.toString() === String(invoice.room));
+    if (!isOwnedRoom) {
+      throw new ApiError(403, 'Bạn không có quyền gửi nhắc nợ cho hóa đơn này');
+    }
+
+    if (invoice.status === 'paid') {
+      throw new ApiError(400, 'Hóa đơn này đã thanh toán');
     }
 
     const now = Date.now();
@@ -150,25 +232,9 @@ export const remindDebtor = async (req: Request, res: Response, next: NextFuncti
       throw new ApiError(429, `Vui lòng đợi ${waitSec} giây trước khi gửi nhắc nợ lại`);
     }
 
-    const Invoice = getModel('Invoice');
-    const invoice = await Invoice.findById(invoiceId).lean<{
-      room?: mongoose.Types.ObjectId;
-      tenant?: mongoose.Types.ObjectId;
-      month?: string;
-      total?: number;
-      status?: string;
-    }>();
-
-    if (!invoice) {
-      throw new ApiError(404, 'Không tìm thấy hóa đơn');
-    }
-    if (invoice.status === 'paid') {
-      throw new ApiError(400, 'Hóa đơn này đã thanh toán');
-    }
-
     const [room, tenant] = await Promise.all([
-      invoice.room ? Room.findById(invoice.room).select('code').lean() : null,
-      invoice.tenant ? User.findById(invoice.tenant).select('name email').lean() : null,
+      Room.findById(invoice.room).select('code').lean(),
+      User.findById(invoice.tenant).select('name email').lean(),
     ]);
 
     if (!tenant?.email) {

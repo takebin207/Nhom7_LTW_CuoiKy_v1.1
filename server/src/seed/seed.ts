@@ -5,6 +5,10 @@ import Building, { type BuildingDoc } from '../models/Building.js';
 import Room, { type RoomDoc } from '../models/Room.js';
 import Contact from '../models/Contact.js';
 import Contract, { type ContractDoc } from '../models/Contract.js';
+import Reading from '../models/Reading.js';
+import RepairRequest from '../models/RepairRequest.js';
+import Invoice from '../models/Invoice.js';
+import { calcInvoice } from '../utils/calcInvoice.js';
 
 // Chay: npm run seed  (xoa du lieu cu va tao lai)
 // Moi thanh vien viet them ham seed cho collection cua minh roi goi trong run()
@@ -168,15 +172,192 @@ const seedContracts = async (rooms: RoomDoc[], tenants: UserDoc[]) => {
   return contracts;
 };
 
+// Tao chuoi YYYY-MM lui ve truoc offset thang so voi hien tai
+const getMonthOffset = (offset: number) => {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+
+const seedReadings = async (contracts: ContractDoc[]) => {
+  await Reading.deleteMany({});
+  await RepairRequest.deleteMany({});
+
+  const activeContracts = contracts.filter((c) => c.status === 'active');
+  // Seed 3 thang gan nhat (thang-3, thang-2, thang-1) de thang hien tai tu lay chi so cu
+  const months = [getMonthOffset(3), getMonthOffset(2), getMonthOffset(1)];
+
+  let readingCount = 0;
+  for (const [idx, contract] of activeContracts.entries()) {
+    let elec = 100 + idx * 25;
+    let water = 20 + idx * 5;
+
+    for (const month of months) {
+      const elecUsed = 65 + (idx % 4) * 15;
+      const waterUsed = 4 + (idx % 3);
+
+      await Reading.create({
+        room: contract.room,
+        month,
+        elecOld: elec,
+        elecNew: elec + elecUsed,
+        waterOld: water,
+        waterNew: water + waterUsed,
+      });
+
+      elec += elecUsed;
+      water += waterUsed;
+      readingCount++;
+    }
+  }
+
+  // Seed them vai yeu cau sua chua mau cho nguoi thue dau tien va thu hai
+  const repairs = [];
+  if (activeContracts[0]) {
+    repairs.push(
+      await RepairRequest.create({
+        room: activeContracts[0].room,
+        tenant: activeContracts[0].tenant,
+        title: 'Vòi nước nhà vệ sinh bị rỉ nước',
+        description: 'Vòi sen ở phòng tắm bị rỉ nước liên tục từ tối qua, nhờ chủ trọ kiểm tra giúp.',
+        images: [],
+        status: 'new',
+        history: [
+          {
+            status: 'new',
+            note: 'Người thuê gửi yêu cầu sửa chữa',
+            at: new Date(Date.now() - 1000 * 60 * 60 * 5),
+          },
+        ],
+      }),
+      await RepairRequest.create({
+        room: activeContracts[0].room,
+        tenant: activeContracts[0].tenant,
+        title: 'Đèn ban công bị chập chờn',
+        description: 'Bóng đèn ngoài ban công nhấp nháy không sáng ổn định.',
+        images: [],
+        status: 'done',
+        history: [
+          {
+            status: 'new',
+            note: 'Người thuê gửi yêu cầu sửa chữa',
+            at: new Date(Date.now() - 1000 * 60 * 60 * 72),
+          },
+          {
+            status: 'processing',
+            note: 'Đã mua bóng đèn mới, chiều thợ qua thay',
+            at: new Date(Date.now() - 1000 * 60 * 60 * 48),
+          },
+          {
+            status: 'done',
+            note: 'Đã thay bóng đèn LED mới hoạt động bình thường',
+            at: new Date(Date.now() - 1000 * 60 * 60 * 24),
+          },
+        ],
+      })
+    );
+  }
+
+  if (activeContracts[1]) {
+    repairs.push(
+      await RepairRequest.create({
+        room: activeContracts[1].room,
+        tenant: activeContracts[1].tenant,
+        title: 'Ổ cắm điện gần bàn học bị lỏng',
+        description: 'Ổ cắm 2 chấu bị lỏng, cắm sạc hay bị mất điện.',
+        images: [],
+        status: 'processing',
+        history: [
+          {
+            status: 'new',
+            note: 'Người thuê gửi yêu cầu sửa chữa',
+            at: new Date(Date.now() - 1000 * 60 * 60 * 20),
+          },
+          {
+            status: 'processing',
+            note: 'Thợ điện hẹn sáng mai qua siết lại ổ cắm',
+            at: new Date(Date.now() - 1000 * 60 * 60 * 6),
+          },
+        ],
+      })
+    );
+  }
+
+  console.log(`- readings: ${readingCount}; repairrequests: ${repairs.length}`);
+};
+
+const seedInvoices = async (contracts: ContractDoc[]) => {
+  await Invoice.deleteMany({});
+  const activeContracts = contracts.filter((c) => c.status === 'active');
+  if (activeContracts.length === 0) return;
+
+  const months = [getMonthOffset(3), getMonthOffset(2), getMonthOffset(1)];
+  const latestMonth = months[months.length - 1];
+
+  const roomIds = activeContracts.map((c) => c.room);
+  const [rooms, readings] = await Promise.all([
+    Room.find({ _id: { $in: roomIds } }).populate<{ building: BuildingDoc }>('building'),
+    Reading.find({ room: { $in: roomIds }, month: { $in: months } }),
+  ]);
+
+  const roomMap = new Map(rooms.map((r) => [r._id.toString(), r]));
+  const readingMap = new Map(readings.map((rd) => [`${rd.room.toString()}_${rd.month}`, rd]));
+
+  let createdCount = 0;
+  let unpaidCount = 0;
+
+  for (const [idx, contract] of activeContracts.entries()) {
+    const room = roomMap.get(contract.room.toString());
+    const building = room?.building;
+    if (!room || !building) continue;
+
+    for (const month of months) {
+      const reading = readingMap.get(`${contract.room.toString()}_${month}`);
+      if (!reading) continue;
+
+      const calculated = calcInvoice({
+        rentPrice: contract.rentPrice,
+        elecOld: reading.elecOld,
+        elecNew: reading.elecNew,
+        waterOld: reading.waterOld,
+        waterNew: reading.waterNew,
+        elecPrice: building.elecPrice,
+        waterPrice: building.waterPrice,
+        serviceFee: building.serviceFee,
+        elecTiers: building.elecTiers,
+      });
+
+      const isUnpaid = month === latestMonth && idx < 3;
+      const [y, m] = month.split('-').map(Number);
+
+      await Invoice.create({
+        room: contract.room,
+        contract: contract._id,
+        tenant: contract.tenant,
+        month,
+        ...calculated,
+        status: isUnpaid ? 'unpaid' : 'paid',
+        paidAt: isUnpaid ? undefined : new Date(y, m - 1, 10),
+      });
+
+      createdCount++;
+      if (isUnpaid) unpaidCount++;
+    }
+  }
+
+  console.log(`- invoices: ${createdCount} (${unpaidCount} chua thu)`);
+};
+
 const run = async () => {
   await mongoose.connect(process.env.MONGO_URI as string);
   console.log('Dang seed du lieu...');
 
   const { owner, tenants } = await seedUsers();
   const { rooms } = await seedTV2(owner);
-  await seedContracts(rooms, tenants);
-  // await seedReadings(contracts);                                 // TV4
-  // await seedInvoices(contracts);                                 // TV5
+  const contracts = await seedContracts(rooms, tenants);
+  await seedReadings(contracts);
+  await seedInvoices(contracts);
 
   await mongoose.disconnect();
   console.log('Xong!');

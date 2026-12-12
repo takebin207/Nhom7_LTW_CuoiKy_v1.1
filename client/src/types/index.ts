@@ -120,3 +120,105 @@ export interface Contract {
   createdAt: string;
   updatedAt: string;
 }
+
+// --- TV4: Chi so dien nuoc & Yeu cau sua chua ---
+
+export interface ReadingRoomInfo {
+  _id: string;
+  code: string;
+  building?: {
+    _id: string;
+    name: string;
+  };
+}
+
+export interface ReadingRowApi {
+  room: ReadingRoomInfo;
+  month: string;
+  elecOld: number;
+  elecNew: number | null;
+  waterOld: number;
+  waterNew: number | null;
+  hasInvoice?: boolean;
+  saved?: boolean;
+}
+
+export interface ReadingCellError {
+  room: string;
+  field: string;
+  message: string;
+}
+
+export type RepairStatus = 'new' | 'processing' | 'done';
+
+export interface RepairHistoryItem {
+  status: RepairStatus;
+  note: string;
+  at: string;
+}
+
+export interface RepairRequest {
+  _id: string;
+  room: Room;
+  tenant: User;
+  title: string;
+  description: string;
+  images: string[];
+  status: RepairStatus;
+  history: RepairHistoryItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+// --- TV5: Hoa don ---
+
+export type InvoiceStatus = 'unpaid' | 'paid';
+
+export interface InvoiceElecTierBreakdown {
+  from: number;
+  to: number | null;
+  used: number;
+  price: number;
+  amount: number;
+}
+
+export interface InvoiceElecCharge {
+  old: number;
+  new: number;
+  used: number;
+  unitPrice: number;
+  amount: number;
+  tiers: InvoiceElecTierBreakdown[];
+}
+
+export interface InvoiceWaterCharge {
+  old: number;
+  new: number;
+  used: number;
+  unitPrice: number;
+  amount: number;
+}
+
+export interface Invoice {
+  _id: string;
+  room: Room;
+  contract: Contract;
+  tenant: User;
+  month: string;
+  rent: number;
+  elec: InvoiceElecCharge;
+  water: InvoiceWaterCharge;
+  serviceFee: number;
+  total: number;
+  status: InvoiceStatus;
+  paidAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GenerateInvoicesResult {
+  message: string;
+  created: Invoice[];
+  skipped: Array<{ roomId: string; roomCode: string; reason: string }>;
+  missingReadings: Array<{ roomId: string; roomCode: string }>;
+}

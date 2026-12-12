@@ -4,7 +4,6 @@ import MainLayout from './components/layout/MainLayout';
 import DashboardLayout from './components/layout/DashboardLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import ToastContainer from './components/common/Toast';
-import ComingSoon from './components/ComingSoon';
 
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/auth/LoginPage';
@@ -20,8 +19,16 @@ import RoomsPage from './pages/owner/RoomsPage';
 import ContactsPage from './pages/owner/ContactsPage';
 import ContractsPage from './pages/owner/ContractsPage';
 import ContractFormPage from './pages/owner/ContractFormPage';
+import ReadingsPage from './pages/owner/ReadingsPage';
+import OwnerRepairsPage from './pages/owner/RepairsPage';
+import InvoicesPage from './pages/owner/InvoicesPage';
+import InvoiceDetailPage from './pages/owner/InvoiceDetailPage';
 import MyRoomPage from './pages/tenant/MyRoomPage';
 import DashboardPage from './pages/owner/DashboardPage';
+import TenantRepairsPage from './pages/tenant/RepairsPage';
+import RepairFormPage from './pages/tenant/RepairFormPage';
+import MyInvoicesPage from './pages/tenant/MyInvoicesPage';
+import MyInvoiceDetailPage from './pages/tenant/MyInvoiceDetailPage';
 
 // Cac trang <ComingSoon /> la cho trong, thanh vien phu trach thay bang trang that
 const App = () => (
@@ -51,9 +58,10 @@ const App = () => (
           <Route path="tenants/:id" element={<TenantFormPage />} />
           <Route path="contracts" element={<ContractsPage />} />
           <Route path="contracts/new" element={<ContractFormPage />} />
-          <Route path="readings" element={<ComingSoon title="Chỉ số điện nước" owner="TV4" />} />
-          <Route path="repairs" element={<ComingSoon title="Yêu cầu sửa chữa" owner="TV4" />} />
-          <Route path="invoices" element={<ComingSoon title="Hóa đơn" owner="TV5" />} />
+          <Route path="readings" element={<ReadingsPage />} />
+          <Route path="repairs" element={<OwnerRepairsPage />} />
+          <Route path="invoices" element={<InvoicesPage />} />
+          <Route path="invoices/:id" element={<InvoiceDetailPage />} />
         </Route>
       </Route>
 
@@ -61,8 +69,10 @@ const App = () => (
       <Route path="tenant" element={<ProtectedRoute roles={['tenant']} />}>
         <Route element={<DashboardLayout />}>
           <Route index element={<MyRoomPage />} />
-          <Route path="invoices" element={<ComingSoon title="Hóa đơn của tôi" owner="TV5" />} />
-          <Route path="repairs" element={<ComingSoon title="Yêu cầu sửa chữa" owner="TV4" />} />
+          <Route path="invoices" element={<MyInvoicesPage />} />
+          <Route path="invoices/:id" element={<MyInvoiceDetailPage />} />
+          <Route path="repairs" element={<TenantRepairsPage />} />
+          <Route path="repairs/new" element={<RepairFormPage />} />
         </Route>
       </Route>
 
