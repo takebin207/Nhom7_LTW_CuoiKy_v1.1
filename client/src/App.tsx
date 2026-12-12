@@ -4,7 +4,6 @@ import MainLayout from './components/layout/MainLayout';
 import DashboardLayout from './components/layout/DashboardLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import ToastContainer from './components/common/Toast';
-import ComingSoon from './components/ComingSoon';
 
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/auth/LoginPage';
@@ -25,6 +24,7 @@ import OwnerRepairsPage from './pages/owner/RepairsPage';
 import InvoicesPage from './pages/owner/InvoicesPage';
 import InvoiceDetailPage from './pages/owner/InvoiceDetailPage';
 import MyRoomPage from './pages/tenant/MyRoomPage';
+import DashboardPage from './pages/owner/DashboardPage';
 import TenantRepairsPage from './pages/tenant/RepairsPage';
 import RepairFormPage from './pages/tenant/RepairFormPage';
 import MyInvoicesPage from './pages/tenant/MyInvoicesPage';
@@ -49,7 +49,7 @@ const App = () => (
       {/* Chu tro */}
       <Route path="owner" element={<ProtectedRoute roles={['owner', 'landlord']} />}>
         <Route element={<DashboardLayout />}>
-          <Route index element={<ComingSoon title="Tổng quan" owner="TV6" />} />
+          <Route index element={<DashboardPage />} />
           <Route path="buildings" element={<BuildingsPage />} />
           <Route path="rooms" element={<RoomsPage />} />
           <Route path="contacts" element={<ContactsPage />} />
