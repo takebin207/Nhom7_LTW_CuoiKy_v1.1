@@ -36,7 +36,7 @@ const InvoiceDetail = ({ invoice, extraActions }: InvoiceDetailProps) => {
 
           <div className="flex flex-wrap gap-2">
             {extraActions}
-            <Button variant="secondary" onClick={() => exportInvoicePdf(invoice)}>
+            <Button variant="secondary" onClick={() => void exportInvoicePdf(invoice)}>
               Xuất PDF
             </Button>
           </div>
