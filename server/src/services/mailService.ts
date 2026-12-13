@@ -35,11 +35,17 @@ const getTransporter = async (): Promise<Transporter> => {
     return cachedTransporter;
   }
 
+  // errorHandler doi moi loi 500 thanh "Loi server", nen dung 503 de giu thong bao ro rang
   if (process.env.NODE_ENV === 'production') {
-    throw new ApiError(500, 'Chưa cấu hình SMTP_USER / SMTP_PASS trên server');
+    throw new ApiError(503, 'Server chưa cấu hình SMTP_USER / SMTP_PASS nên chưa gửi được email');
   }
 
-  const testAccount = await nodemailer.createTestAccount();
+  // dev: tao hop thu thu Ethereal, mail khong den nguoi that, xem bang link previewUrl
+  const testAccount = await nodemailer.createTestAccount().catch((err: unknown) => {
+    console.error('Khong tao duoc tai khoan Ethereal:', err);
+    throw new ApiError(503, 'Không tạo được hộp thư thử (Ethereal). Hãy cấu hình SMTP trong .env');
+  });
+
   cachedTransporter = nodemailer.createTransport({
     host: 'smtp.ethereal.email',
     port: 587,
@@ -59,17 +65,24 @@ export const sendRemindEmail = async (data: MailParams): Promise<string> => {
   const safeMonth = escapeHtml(data.month);
   const money = data.total.toLocaleString('vi-VN') + ' đ';
 
-  const info = await transporter.sendMail({
-    from: process.env.SMTP_USER || 'nhatro@gmail.com',
-    to: data.to,
-    subject: `Nhắc thanh toán tiền trọ tháng ${data.month} - Phòng ${data.roomCode}`,
-    html: `
-      <p>Chào ${safeName},</p>
-      <p>Phòng <b>${safeRoom}</b> còn hóa đơn tháng <b>${safeMonth}</b> chưa thanh toán.</p>
-      <p>Số tiền: <b>${money}</b></p>
-      <p>Vui lòng thanh toán sớm. Cảm ơn!</p>
-    `,
-  });
+  const info = await transporter
+    .sendMail({
+      from: process.env.SMTP_USER || 'nhatro@gmail.com',
+      to: data.to,
+      subject: `Nhắc thanh toán tiền trọ tháng ${data.month} - Phòng ${data.roomCode}`,
+      html: `
+        <p>Chào ${safeName},</p>
+        <p>Phòng <b>${safeRoom}</b> còn hóa đơn tháng <b>${safeMonth}</b> chưa thanh toán.</p>
+        <p>Số tiền: <b>${money}</b></p>
+        <p>Vui lòng thanh toán sớm. Cảm ơn!</p>
+      `,
+    })
+    .catch((err: unknown) => {
+      // sai mat khau SMTP, bi chan cong 587... -> bo transporter de lan sau tao lai
+      console.error('Gui mail that bai:', err);
+      cachedTransporter = null;
+      throw new ApiError(502, 'Không gửi được email, kiểm tra lại cấu hình SMTP');
+    });
 
   return nodemailer.getTestMessageUrl(info) || '';
 };
