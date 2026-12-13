@@ -11,6 +11,7 @@ export interface IUser {
   idCard?: string; // CCCD, nguoi thue moi can
   role: Role;
   isActive: boolean;
+  isApproved: boolean; // nguoi thue tu dang ky phai cho chu tro duyet
 }
 
 interface IUserMethods {
@@ -36,6 +37,8 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
     idCard: { type: String, trim: true },
     role: { type: String, enum: ['owner', 'landlord', 'tenant'], default: 'tenant' },
     isActive: { type: Boolean, default: true },
+    // mac dinh true de tai khoan cu va tai khoan chu tro tao khong bi anh huong; chi dang ky moi la false
+    isApproved: { type: Boolean, default: true },
   },
   { timestamps: true }
 );

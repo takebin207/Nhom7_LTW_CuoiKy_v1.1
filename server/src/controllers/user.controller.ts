@@ -25,8 +25,12 @@ export const getUsers = async (req: Request, res: Response) => {
     const regex = new RegExp(escapeRegex(q), 'i');
     filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
   }
-  if (status === 'active') filter.isActive = true;
+  if (status === 'active') {
+    filter.isActive = true;
+    filter.isApproved = true;
+  }
   if (status === 'locked') filter.isActive = false;
+  if (status === 'pending') filter.isApproved = false;
 
   const [items, total] = await Promise.all([
     User.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
@@ -95,6 +99,27 @@ export const updateUser = async (req: Request, res: Response) => {
 
   await user.save();
   res.json(user);
+};
+
+// PATCH /api/users/:id/approve  (chu tro duyet tai khoan nguoi thue tu dang ky)
+export const approveUser = async (req: Request, res: Response) => {
+  const user = await User.findOne({ _id: req.params.id, role: 'tenant' });
+  if (!user) throw new ApiError(404, 'Không tìm thấy người thuê');
+  if (user.isApproved) throw new ApiError(400, 'Tài khoản này đã được duyệt');
+
+  user.isApproved = true;
+  await user.save();
+  res.json(user);
+};
+
+// DELETE /api/users/:id/reject  (tu choi -> xoa han, vi tai khoan chua duyet khong co hop dong hay hoa don nao)
+export const rejectUser = async (req: Request, res: Response) => {
+  const user = await User.findOne({ _id: req.params.id, role: 'tenant' });
+  if (!user) throw new ApiError(404, 'Không tìm thấy người thuê');
+  if (user.isApproved) throw new ApiError(400, 'Chỉ từ chối được tài khoản đang chờ duyệt');
+
+  await user.deleteOne();
+  res.json({ message: `Đã từ chối và xóa tài khoản ${user.email}` });
 };
 
 // DELETE /api/users/:id  -> chi khoa tai khoan, khong xoa han vi con lien quan hop dong, hoa don

@@ -123,6 +123,11 @@ export const createContract = async (req: Request, res: Response) => {
       tenant: 'Tài khoản người thuê đang bị khóa',
     });
   }
+  if (!tenantDoc.isApproved) {
+    throw new ApiError(400, 'Tài khoản người thuê chưa được duyệt', {
+      tenant: 'Tài khoản người thuê chưa được duyệt',
+    });
+  }
 
   const existingTenantContract = await Contract.findOne({ tenant: tenantDoc._id, status: 'active' });
   if (existingTenantContract) {

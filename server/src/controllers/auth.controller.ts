@@ -36,8 +36,12 @@ export const register = async (req: Request, res: Response) => {
   const existed = await User.findOne({ email: email!.toLowerCase() });
   if (existed) throw new ApiError(409, 'Email đã được sử dụng', { email: 'Email đã được sử dụng' });
 
-  const user = await User.create({ name, email, password, phone, role: 'tenant' });
-  res.status(201).json({ token: signToken(user), user });
+  // tai khoan tu dang ky chua dang nhap duoc, phai cho chu tro duyet
+  const user = await User.create({ name, email, password, phone, role: 'tenant', isApproved: false });
+  res.status(201).json({
+    message: 'Đăng ký thành công. Tài khoản sẽ dùng được sau khi chủ trọ duyệt.',
+    user,
+  });
 };
 
 // POST /api/auth/login
@@ -50,6 +54,7 @@ export const login = async (req: Request, res: Response) => {
     throw new ApiError(401, 'Email hoặc mật khẩu không đúng');
   }
   if (!user.isActive) throw new ApiError(403, 'Tài khoản đã bị khóa');
+  if (!user.isApproved) throw new ApiError(403, 'Tài khoản đang chờ chủ trọ duyệt');
 
   res.json({ token: signToken(user), user });
 };
