@@ -11,7 +11,7 @@ interface Props {
 export function DebtorsTable({ debtors, loading }: Props) {
   const [selected, setSelected] = useState<DebtorItem | null>(null);
   const [sending, setSending] = useState(false);
-  const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string; previewUrl?: string } | null>(null);
   const { secondsLeft, isRunning, start } = useCountdown(30);
 
   const handleSendMail = async () => {
@@ -20,7 +20,7 @@ export function DebtorsTable({ debtors, loading }: Props) {
     setNotice(null);
     try {
       const res = await statsApi.remindDebtor(selected._id);
-      setNotice({ type: 'ok', text: res.message });
+      setNotice({ type: 'ok', text: res.message, previewUrl: res.previewUrl });
       start(30);
     } catch (err: unknown) {
       const apiErr = err as ApiError;
@@ -56,6 +56,12 @@ export function DebtorsTable({ debtors, loading }: Props) {
           }`}
         >
           {notice.text}
+          {/* khi chua cau hinh SMTP, mail vao hop thu thu Ethereal: hien link de xem noi dung */}
+          {notice.previewUrl && (
+            <a href={notice.previewUrl} target="_blank" rel="noreferrer" className="ml-2 font-medium underline">
+              Xem email thử
+            </a>
+          )}
         </div>
       )}
 
