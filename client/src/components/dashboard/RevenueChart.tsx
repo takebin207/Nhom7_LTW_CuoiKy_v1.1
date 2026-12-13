@@ -45,7 +45,13 @@ export function RevenueChart({ year, onYearChange, data, loading }: Props) {
             <BarChart data={data}>
               <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
               <XAxis dataKey="month" />
-              <YAxis tickFormatter={(v) => `${Math.round(Number(v) / 1000000)}tr`} />
+              {/* giu 1 chu so thap phan, lam tron ve so nguyen se bi lap nhan (0.6tr va 1.2tr deu thanh 1tr) */}
+              <YAxis
+                width={56}
+                tickFormatter={(v) =>
+                  `${(Number(v) / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}tr`
+                }
+              />
               <Tooltip
                 formatter={(value) => [`${Number(value || 0).toLocaleString('vi-VN')} đ`, 'Doanh thu']}
               />
