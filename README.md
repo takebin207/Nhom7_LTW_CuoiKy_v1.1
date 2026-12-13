@@ -44,13 +44,15 @@ Kiểm tra kiểu: `npm run type-check` (chạy được ở cả `client` và `
 
 Client gọi API qua proxy `/api` của Vite nên không cần cấu hình CORS khi dev.
 
-## Tài khoản demo
+## Tài khoản
 
-| Vai trò | Email | Mật khẩu |
-|---|---|---|
-| Chủ trọ | chutro@demo.com | 123456 |
-| Người thuê | nguoithue@demo.com | 123456 |
-| Khách | (không cần đăng nhập) | |
+- **Chủ trọ:** tạo bằng `npm run seed`, email và mật khẩu lấy từ các biến `SEED_OWNER_*` trong `server/.env`. Repo để công khai nên không ghi mật khẩu vào code hay README; ai cần tài khoản thì hỏi trưởng nhóm.
+- **Người thuê:** có 2 cách
+  1. Tự đăng ký ở trang `/register`. Tài khoản ở trạng thái **chờ duyệt**, chưa đăng nhập được. Chủ trọ vào **Người thuê**, lọc "Chờ duyệt", tìm theo email người thuê đã đăng ký rồi bấm **Duyệt** (hoặc **Từ chối** để xóa).
+  2. Chủ trọ tạo trực tiếp ở **Người thuê → Thêm người thuê** (dùng được ngay).
+- **Khách:** không cần đăng nhập, xem phòng trống và gửi liên hệ.
+
+Seed tạo thêm 9 người thuê mẫu (`thue2@example.com`…) có mật khẩu ngẫu nhiên, không đăng nhập được, chỉ để có dữ liệu cho các phòng; và 2 tài khoản đang chờ duyệt để thử chức năng duyệt.
 
 ## Biến môi trường (server/.env)
 
@@ -61,6 +63,10 @@ Client gọi API qua proxy `/api` của Vite nên không cần cấu hình CORS 
 | JWT_SECRET | Khóa ký JWT |
 | JWT_EXPIRES_IN | Thời hạn token, ví dụ `1d` |
 | CLIENT_URL | Địa chỉ client được phép gọi API (CORS). Nhiều địa chỉ thì cách nhau dấu phẩy |
+| SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS | Gửi email nhắc nợ (không bắt buộc). Bỏ trống khi dev thì mail vào hộp thư thử Ethereal |
+| SEED_OWNER_NAME, SEED_OWNER_EMAIL, SEED_OWNER_PASSWORD | Tài khoản chủ trọ do `npm run seed` tạo (bắt buộc khi chạy seed) |
+| SEED_TENANT_EMAIL, SEED_TENANT_PASSWORD | Tài khoản người thuê có hợp đồng, hóa đơn mẫu (bắt buộc khi chạy seed) |
+| SEED_BANK_BIN, SEED_BANK_ACCOUNT, SEED_BANK_NAME | Tài khoản nhận tiền QR gắn vào dãy trọ đầu tiên (không bắt buộc) |
 
 ## Deploy
 
