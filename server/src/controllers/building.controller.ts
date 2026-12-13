@@ -10,6 +10,7 @@ const validateBuilding = (body: {
   waterPrice?: number;
   serviceFee?: number;
   elecTiers?: unknown;
+  bank?: unknown;
 }) => {
   const errors: Record<string, string> = {};
   if (!body.name?.trim()) errors.name = 'Vui lòng nhập tên dãy trọ';
@@ -23,6 +24,20 @@ const validateBuilding = (body: {
     if (!Array.isArray(body.elecTiers)) errors.elecTiers = 'Bậc giá điện không hợp lệ';
     else if (body.elecTiers.some((tier) => typeof tier !== 'object' || tier === null)) {
       errors.elecTiers = 'Bậc giá điện không hợp lệ';
+    }
+  }
+  // bank = null nghia la xoa tai khoan; neu gui len thi phai du 3 truong hop le
+  if (body.bank !== undefined && body.bank !== null) {
+    const bank = body.bank as { bin?: unknown; accountNo?: unknown; accountName?: unknown };
+    if (typeof bank !== 'object') errors.bank = 'Tài khoản ngân hàng không hợp lệ';
+    else {
+      if (typeof bank.bin !== 'string' || !/^\d{6}$/.test(bank.bin)) errors['bank.bin'] = 'Vui lòng chọn ngân hàng';
+      if (typeof bank.accountNo !== 'string' || !/^\d{6,19}$/.test(bank.accountNo.trim())) {
+        errors['bank.accountNo'] = 'Số tài khoản chỉ gồm 6–19 chữ số';
+      }
+      if (typeof bank.accountName !== 'string' || !bank.accountName.trim() || bank.accountName.trim().length > 50) {
+        errors['bank.accountName'] = 'Vui lòng nhập tên chủ tài khoản (tối đa 50 ký tự)';
+      }
     }
   }
   return errors;
