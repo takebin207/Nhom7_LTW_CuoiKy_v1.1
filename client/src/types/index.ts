@@ -10,6 +10,7 @@ export interface User {
   idCard?: string;
   role: Role;
   isActive: boolean;
+  isApproved?: boolean; // false = tu dang ky, dang cho chu tro duyet
   createdAt: string;
   updatedAt: string;
 }

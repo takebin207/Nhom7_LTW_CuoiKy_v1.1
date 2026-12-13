@@ -18,7 +18,9 @@ const LoginPage = () => {
   const location = useLocation();
   const emailRef = useRef<HTMLInputElement>(null);
 
-  const [form, setForm] = useState<LoginForm>({ email: '', password: '' });
+  // vua dang ky xong -> dien san email va bao cho duyet
+  const registeredEmail = (location.state as { registeredEmail?: string } | null)?.registeredEmail;
+  const [form, setForm] = useState<LoginForm>({ email: registeredEmail || '', password: '' });
   const [errors, setErrors] = useState<FormErrors>({});
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -67,6 +69,11 @@ const LoginPage = () => {
       <form onSubmit={handleSubmit} className="card space-y-4 p-6" noValidate>
         <h1 className="text-2xl font-bold">Đăng nhập</h1>
 
+        {registeredEmail && !serverError && (
+          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+            Đăng ký thành công. Bạn đăng nhập được sau khi chủ trọ duyệt tài khoản.
+          </p>
+        )}
         {serverError && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30">{serverError}</p>}
 
         <Input ref={emailRef} label="Email" name="email" type="email" value={form.email} onChange={handleChange} error={errors.email} />
@@ -83,9 +90,6 @@ const LoginPage = () => {
           </Link>
         </p>
 
-        <div className="rounded-lg bg-slate-100 p-3 text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-          Tài khoản demo: chutro@demo.com / nguoithue@demo.com – mật khẩu 123456
-        </div>
       </form>
     </section>
   );

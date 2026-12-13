@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import User, { type UserDoc } from '../models/User.js';
 import Building, { type BuildingDoc } from '../models/Building.js';
@@ -13,13 +14,29 @@ import { calcInvoice } from '../utils/calcInvoice.js';
 // Chay: npm run seed  (xoa du lieu cu va tao lai)
 // Moi thanh vien viet them ham seed cho collection cua minh roi goi trong run()
 
+// Tai khoan dang nhap that lay tu .env (khong ghi mat khau vao code vi repo de cong khai)
+const requireEnv = (name: string) => {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`Thieu bien ${name} trong server/.env (xem .env.example)`);
+  return value;
+};
+
+// Nguoi thue mau khac: email @example.com (ten mien danh rieng cho vi du, khong gui mail toi ai)
+// va mat khau ngau nhien, khong in ra -> khong ai dang nhap duoc bang cac tai khoan nay
+const randomPassword = () => crypto.randomBytes(12).toString('base64url');
+
 const seedUsers = async () => {
+  const ownerEmail = requireEnv('SEED_OWNER_EMAIL');
+  const ownerPassword = requireEnv('SEED_OWNER_PASSWORD');
+  const tenantEmail = requireEnv('SEED_TENANT_EMAIL');
+  const tenantPassword = requireEnv('SEED_TENANT_PASSWORD');
+
   await User.deleteMany({});
 
   const owner = await User.create({
-    name: 'Nguyễn Văn Chủ',
-    email: 'chutro@demo.com',
-    password: '123456',
+    name: process.env.SEED_OWNER_NAME?.trim() || 'Chủ trọ',
+    email: ownerEmail,
+    password: ownerPassword,
     phone: '0901234567',
     role: 'owner',
   });
@@ -34,8 +51,8 @@ const seedUsers = async () => {
   for (const [i, name] of tenantNames.entries()) {
     const tenant = await User.create({
       name,
-      email: i === 0 ? 'nguoithue@demo.com' : `thue${i + 1}@demo.com`,
-      password: '123456',
+      email: i === 0 ? tenantEmail : `thue${i + 1}@example.com`,
+      password: i === 0 ? tenantPassword : randomPassword(),
       phone: `09120000${String(i).padStart(2, '0')}`,
       idCard: `0012030000${String(i).padStart(2, '0')}`,
       role: 'tenant',
@@ -43,8 +60,28 @@ const seedUsers = async () => {
     tenants.push(tenant);
   }
 
-  console.log(`- users: 1 chu tro, ${tenants.length} nguoi thue`);
+  // 2 tai khoan tu dang ky dang cho chu tro duyet (de demo chuc nang duyet)
+  for (const [i, name] of ['Phan Văn Khoa', 'Mai Thị Ngọc'].entries()) {
+    await User.create({
+      name,
+      email: `dangky${i + 1}@example.com`,
+      password: randomPassword(),
+      phone: `09130000${String(i).padStart(2, '0')}`,
+      role: 'tenant',
+      isApproved: false,
+    });
+  }
+
+  console.log(`- users: 1 chu tro (${ownerEmail}), ${tenants.length} nguoi thue (${tenantEmail}), 2 cho duyet`);
   return { owner, tenants };
+};
+
+// Tai khoan nhan tien QR cho day dau tien, lay tu .env neu co (khong bat buoc)
+const seedBank = () => {
+  const bin = process.env.SEED_BANK_BIN?.trim();
+  const accountNo = process.env.SEED_BANK_ACCOUNT?.trim();
+  const accountName = process.env.SEED_BANK_NAME?.trim();
+  return bin && accountNo && accountName ? { bin, accountNo, accountName } : null;
 };
 
 const seedTV2 = async (owner: UserDoc) => {
@@ -60,6 +97,7 @@ const seedTV2 = async (owner: UserDoc) => {
       elecPrice: 3500,
       waterPrice: 100000,
       serviceFee: 50000,
+      bank: seedBank(),
       elecTiers: [
         { upTo: 50, price: 1800 },
         { upTo: 100, price: 2300 },
