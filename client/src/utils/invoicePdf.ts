@@ -1,5 +1,7 @@
 import { jsPDF } from 'jspdf';
+import QRCode from 'qrcode';
 import type { Invoice } from '../types';
+import { buildVietQrPayload, getBankName, invoiceTransferContent } from './vietqr';
 
 // Chuyen tieng Viet co dau sang khong dau de font mac dinh cua jsPDF hien thi sach, khong loi ky tu
 const toAscii = (str: string) =>
@@ -17,7 +19,7 @@ const fmtDateAscii = (iso?: string) => {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 };
 
-export const exportInvoicePdf = (invoice: Invoice) => {
+export const exportInvoicePdf = async (invoice: Invoice) => {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const left = 18;
   const right = 192;
@@ -135,6 +137,27 @@ export const exportInvoicePdf = (invoice: Invoice) => {
   doc.text('TONG CONG:', left + 2, y);
   doc.text(fmtVnd(invoice.total), right - 2, y, { align: 'right' });
   y += 14;
+
+  // Hoa don chua thu va day tro co tai khoan -> in kem ma QR de quet tu ban giay
+  const bank = invoice.room?.building?.bank;
+  if (invoice.status === 'unpaid' && bank) {
+    const content = invoiceTransferContent(invoice.room?.code || '', invoice.month);
+    const payload = buildVietQrPayload({ bin: bank.bin, accountNo: bank.accountNo, amount: invoice.total, content });
+    const qrImage = await QRCode.toDataURL(payload, { width: 300, margin: 1 });
+    const qrSize = 42;
+
+    doc.addImage(qrImage, 'PNG', left, y - 4, qrSize, qrSize);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text('Quet ma QR de chuyen khoan', left + qrSize + 6, y + 2);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.text(`Ngan hang: ${toAscii(getBankName(bank.bin))}`, left + qrSize + 6, y + 9);
+    doc.text(`So tai khoan: ${bank.accountNo}`, left + qrSize + 6, y + 15);
+    doc.text(`Chu tai khoan: ${toAscii(bank.accountName)}`, left + qrSize + 6, y + 21);
+    doc.text(`Noi dung: ${content}`, left + qrSize + 6, y + 27);
+    y += qrSize + 6;
+  }
 
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(9.5);

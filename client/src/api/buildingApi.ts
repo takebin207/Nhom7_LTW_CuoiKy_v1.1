@@ -1,5 +1,5 @@
 import axiosClient from './axiosClient';
-import type { Building } from '../types';
+import type { BankAccount, Building } from '../types';
 
 export interface BuildingInput {
   name: string;
@@ -8,6 +8,7 @@ export interface BuildingInput {
   waterPrice: number;
   serviceFee: number;
   elecTiers: { upTo: number; price: number }[];
+  bank: BankAccount | null; // null = khong dung thanh toan QR
 }
 
 const buildingApi = {

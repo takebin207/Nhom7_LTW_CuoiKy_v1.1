@@ -3,6 +3,7 @@ import buildingApi, { type BuildingInput } from '../../api/buildingApi';
 import useFetch from '../../hooks/useFetch';
 import PageHeader from '../../components/common/PageHeader';
 import Input from '../../components/common/Input';
+import Select from '../../components/common/Select';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
@@ -12,9 +13,32 @@ import EmptyState from '../../components/common/EmptyState';
 import { useAppDispatch } from '../../store/hooks';
 import { addToast } from '../../store/toastSlice';
 import { formatMoney } from '../../utils/format';
-import type { ApiError, Building, ElecTier, FormErrors } from '../../types';
+import { BANKS, getBankName, toPlainText } from '../../utils/vietqr';
+import type { ApiError, BankAccount, Building, ElecTier, FormErrors } from '../../types';
 
-const EMPTY: BuildingInput = { name: '', address: '', elecPrice: 3500, waterPrice: 100000, serviceFee: 50000, elecTiers: [] };
+const EMPTY: BuildingInput = { name: '', address: '', elecPrice: 3500, waterPrice: 100000, serviceFee: 50000, elecTiers: [], bank: null };
+const EMPTY_BANK: BankAccount = { bin: '', accountNo: '', accountName: '' };
+const BANK_OPTIONS = BANKS.map((b) => ({ value: b.bin, label: `${b.name} (${b.bin})` }));
+
+// De trong ca 3 o = khong dung QR; ten chu tai khoan doi ve chu in hoa khong dau giong tren the ngan hang
+const normalizeBank = (bank: BankAccount | null): BankAccount | null => {
+  if (!bank) return null;
+  const result = {
+    bin: bank.bin,
+    accountNo: bank.accountNo.replace(/\s/g, ''),
+    accountName: toPlainText(bank.accountName).toUpperCase(),
+  };
+  return result.bin || result.accountNo || result.accountName ? result : null;
+};
+
+const validateBank = (bank: BankAccount | null): FormErrors => {
+  const errors: FormErrors = {};
+  if (!bank) return errors;
+  if (!bank.bin) errors['bank.bin'] = 'Vui lòng chọn ngân hàng';
+  if (!/^\d{6,19}$/.test(bank.accountNo)) errors['bank.accountNo'] = 'Số tài khoản chỉ gồm 6–19 chữ số';
+  if (!bank.accountName) errors['bank.accountName'] = 'Vui lòng nhập tên chủ tài khoản';
+  return errors;
+};
 
 const BuildingsPage = () => {
   const dispatch = useAppDispatch();
@@ -38,21 +62,29 @@ const BuildingsPage = () => {
       waterPrice: building.waterPrice,
       serviceFee: building.serviceFee,
       elecTiers: building.elecTiers || [],
+      bank: building.bank || null,
     });
     setErrors({});
     setEditing(building);
   };
 
   const save = async () => {
+    const data: BuildingInput = { ...form, bank: normalizeBank(form.bank) };
+    const bankErrors = validateBank(data.bank);
+    if (Object.keys(bankErrors).length > 0) {
+      setErrors(bankErrors);
+      return;
+    }
+
     setSaving(true);
     setErrors({});
     try {
       if (editing === 'new') {
-        const created = await buildingApi.create(form);
+        const created = await buildingApi.create(data);
         setData((prev) => prev ? [...prev, created].sort((a, b) => a.name.localeCompare(b.name)) : [created]);
         dispatch(addToast('Đã thêm dãy trọ'));
       } else if (editing) {
-        const updated = await buildingApi.update(editing._id, form);
+        const updated = await buildingApi.update(editing._id, data);
         setData((prev) => prev?.map((item) => item._id === updated._id ? updated : item) || null);
         dispatch(addToast('Đã cập nhật dãy trọ'));
       }
@@ -85,6 +117,11 @@ const BuildingsPage = () => {
     setForm((prev) => ({ ...prev, elecTiers: prev.elecTiers.map((tier, i) => i === index ? { ...tier, [field]: value } : tier) }));
   };
 
+  const bank = form.bank || EMPTY_BANK;
+  const updateBank = (patch: Partial<BankAccount>) => {
+    setForm((prev) => ({ ...prev, bank: { ...(prev.bank || EMPTY_BANK), ...patch } }));
+  };
+
   return (
     <>
       <PageHeader title="Dãy trọ" subtitle={buildings ? `${buildings.length} dãy trọ` : ''}>
@@ -115,6 +152,11 @@ const BuildingsPage = () => {
               {building.elecTiers?.length > 0 && (
                 <p className="mt-3 text-xs text-slate-500">Giá bậc: {building.elecTiers.map((tier) => `≤${tier.upTo}kWh: ${formatMoney(tier.price)}`).join(' · ')}</p>
               )}
+              <p className="mt-2 text-xs text-slate-500">
+                {building.bank
+                  ? `Nhận tiền QR: ${getBankName(building.bank.bin)} · ${building.bank.accountNo} · ${building.bank.accountName}`
+                  : 'Chưa có tài khoản nhận tiền qua mã QR'}
+              </p>
             </div>
           ))}
         </div>
@@ -142,6 +184,15 @@ const BuildingsPage = () => {
               </div>
             ))}
           </div>
+          <fieldset className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+            <legend className="px-1 text-sm font-medium">Tài khoản nhận tiền (mã QR trên hóa đơn)</legend>
+            <p className="mb-2 text-xs text-slate-500">Bỏ trống cả 3 ô nếu không nhận chuyển khoản qua mã QR.</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Select label="Ngân hàng" placeholder="Chọn ngân hàng" options={BANK_OPTIONS} value={bank.bin} error={errors['bank.bin']} onChange={(e) => updateBank({ bin: e.target.value })} />
+              <Input label="Số tài khoản" inputMode="numeric" value={bank.accountNo} error={errors['bank.accountNo']} onChange={(e) => updateBank({ accountNo: e.target.value })} />
+              <Input label="Tên chủ tài khoản" className="sm:col-span-2" placeholder="VD: NGUYEN VAN CHU" value={bank.accountName} error={errors['bank.accountName']} onChange={(e) => updateBank({ accountName: e.target.value })} />
+            </div>
+          </fieldset>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" type="button" onClick={() => setEditing(null)}>Hủy</Button>
             <Button type="button" loading={saving} onClick={save}>Lưu</Button>

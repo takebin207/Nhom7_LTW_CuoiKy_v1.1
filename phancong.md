@@ -9,8 +9,8 @@ Xem thiết kế chung (collection, API, route) trong [PLAN.md](PLAN.md).
 | TV1 | takebin207 (trưởng nhóm) | Nền tảng, xác thực, quản lý người thuê, deploy | users | – |
 | TV2 | Ngô Văn Huy (huyngovv) | Dãy trọ, phòng, trang khách, liên hệ | buildings, rooms, contacts | TV1 |
 | TV3 | Lê Đức Anh (leteo091107-hue) | Hợp đồng, trang "Phòng của tôi" | contracts | TV1, TV2 |
-| TV4 | _chưa phân_ | Chỉ số điện nước, yêu cầu sửa chữa | readings, repairrequests | TV2, TV3 |
-| TV5 | _chưa phân_ | Hóa đơn, xuất PDF, giá điện bậc thang | invoices | TV3, TV4 |
+| TV4 | Chu Hữu Lợi (chuhuuloi) | Chỉ số điện nước, yêu cầu sửa chữa | readings, repairrequests | TV2, TV3 |
+| TV5 | Nguyễn Việt Cường (cuongnguyen31107-debug) | Hóa đơn, xuất PDF, giá điện bậc thang | invoices | TV3, TV4 |
 | TV6 | Lê Tiến Mạnh (B25DCTV055-LeTienManh) | Dashboard thống kê, biểu đồ, email nhắc nợ | (dùng invoices, rooms) | TV5 |
 
 ---
@@ -143,6 +143,11 @@ Xem thiết kế chung (collection, API, route) trong [PLAN.md](PLAN.md).
 **Phải giải thích được:** từng stage của pipeline, `$lookup`, vì sao phải bù tháng = 0 ở server.
 
 ---
+
+## Phần làm thêm / làm thay (ghi để tính % đóng góp)
+
+- **TV1 làm thêm – Thanh toán bằng mã QR:** chủ trọ nhập tài khoản ngân hàng ở trang Dãy trọ (`Building.bank`); hóa đơn chưa thu hiện mã VietQR (chuẩn NAPAS, tự tạo trong `utils/vietqr.ts`, có CRC16) để người thuê quét bằng app ngân hàng, số tiền và nội dung điền sẵn; file PDF hóa đơn in kèm mã QR. Chủ trọ vẫn tự bấm "Đã thu" sau khi kiểm tra tài khoản.
+- **TV1 sửa giúp phần TV6 (sau khi test bản demo):** gửi mail nhắc nợ báo "Lỗi server" khi chưa cấu hình SMTP → trả thông báo rõ ràng (503/502) và hiện link xem email thử; nhãn trục Y biểu đồ doanh thu bị lặp.
 
 ## Việc chung (ai cũng làm)
 

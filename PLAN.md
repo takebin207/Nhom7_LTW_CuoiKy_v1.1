@@ -149,6 +149,7 @@ Mã trạng thái chung: 200 OK, 201 tạo mới, 400 dữ liệu sai, 401 chưa
 - Gửi email nhắc nợ (nodemailer, dùng Ethereal/Gmail App Password) → TV6
 - Biểu đồ doanh thu 12 tháng (Recharts) → TV6
 - Deploy Vercel + Render + Atlas → TV1
+- Thanh toán hóa đơn bằng mã VietQR (tài khoản ngân hàng của dãy trọ, in kèm trong PDF) → TV1
 
 ## 7. Tiến độ (4 tuần)
 

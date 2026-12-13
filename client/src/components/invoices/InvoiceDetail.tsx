@@ -4,6 +4,7 @@ import Button from '../common/Button';
 import type { Invoice } from '../../types';
 import { formatDate, formatMoney, formatMonth } from '../../utils/format';
 import { exportInvoicePdf } from '../../utils/invoicePdf';
+import InvoicePaymentQr from './InvoicePaymentQr';
 
 interface InvoiceDetailProps {
   invoice: Invoice;
@@ -35,7 +36,7 @@ const InvoiceDetail = ({ invoice, extraActions }: InvoiceDetailProps) => {
 
           <div className="flex flex-wrap gap-2">
             {extraActions}
-            <Button variant="secondary" onClick={() => exportInvoicePdf(invoice)}>
+            <Button variant="secondary" onClick={() => void exportInvoicePdf(invoice)}>
               Xuất PDF
             </Button>
           </div>
@@ -128,6 +129,8 @@ const InvoiceDetail = ({ invoice, extraActions }: InvoiceDetailProps) => {
           </span>
         </div>
       </section>
+
+      <InvoicePaymentQr invoice={invoice} />
     </div>
   );
 };

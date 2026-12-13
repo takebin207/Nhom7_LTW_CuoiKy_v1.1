@@ -36,6 +36,13 @@ export interface ElecTier {
   price: number;
 }
 
+// Tai khoan nhan tien cua day tro (dung de tao ma VietQR tren hoa don)
+export interface BankAccount {
+  bin: string;
+  accountNo: string;
+  accountName: string;
+}
+
 export interface Building {
   _id: string;
   name: string;
@@ -45,6 +52,7 @@ export interface Building {
   waterPrice: number;
   serviceFee: number;
   elecTiers: ElecTier[];
+  bank?: BankAccount | null;
   createdAt?: string;
   updatedAt?: string;
 }
