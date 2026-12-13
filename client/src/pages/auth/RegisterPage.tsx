@@ -45,9 +45,9 @@ const RegisterPage = () => {
     setLoading(true);
     try {
       const { confirm: _confirm, ...data } = form;
-      await register(data);
-      dispatch(addToast('Đăng ký thành công'));
-      navigate('/tenant');
+      const message = await register(data);
+      dispatch(addToast(message));
+      navigate('/login', { state: { registeredEmail: data.email } });
     } catch (err) {
       const apiErr = err as ApiError;
       // loi tung truong tu server (vd email trung)

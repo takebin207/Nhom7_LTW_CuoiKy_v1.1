@@ -6,6 +6,11 @@ export interface AuthResponse {
   user: User;
 }
 
+export interface RegisterResponse {
+  message: string;
+  user: User;
+}
+
 export interface RegisterData {
   name: string;
   email: string;
@@ -15,7 +20,7 @@ export interface RegisterData {
 
 const authApi = {
   login: (data: { email: string; password: string }) => axiosClient.post<AuthResponse, AuthResponse>('/auth/login', data),
-  register: (data: RegisterData) => axiosClient.post<AuthResponse, AuthResponse>('/auth/register', data),
+  register: (data: RegisterData) => axiosClient.post<RegisterResponse, RegisterResponse>('/auth/register', data),
   getMe: () => axiosClient.get<User, User>('/auth/me'),
   updateMe: (data: { name: string; phone: string }) => axiosClient.patch<User, User>('/auth/me', data),
   changePassword: (data: { oldPassword: string; newPassword: string }) =>

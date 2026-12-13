@@ -6,7 +6,7 @@ export interface AuthContextValue {
   user: User | null;
   checking: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (data: RegisterData) => Promise<User>;
+  register: (data: RegisterData) => Promise<string>;
   logout: () => void;
   setUser: Dispatch<SetStateAction<User | null>>;
 }
@@ -47,11 +47,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return res.user;
   };
 
+  // dang ky xong chua dang nhap ngay: tai khoan phai cho chu tro duyet
   const register = async (data: RegisterData) => {
     const res = await authApi.register(data);
-    localStorage.setItem('token', res.token);
-    setUser(res.user);
-    return res.user;
+    return res.message;
   };
 
   const value: AuthContextValue = { user, checking, login, register, logout, setUser };
