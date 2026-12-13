@@ -79,6 +79,31 @@ export interface Contact {
   updatedAt: string;
 }
 
+export interface OverviewStats {
+  totalRooms: number;
+  rentedRooms: number;
+  emptyRooms: number;
+  totalTenants: number;
+  repairingRooms?: number;
+  pendingRepairs: number;
+  totalDebt: number;
+  monthlyRevenue?: number;
+}
+
+export interface RevenueItem {
+  month: string;
+  revenue: number;
+}
+
+export interface DebtorItem {
+  _id: string;
+  month: string;
+  total: number;
+  roomCode: string;
+  tenantName: string;
+  tenantEmail: string;
+}
+
 export type ContractStatus = 'active' | 'ended';
 
 export interface Contract {
