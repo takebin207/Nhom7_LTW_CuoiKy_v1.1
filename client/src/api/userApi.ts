@@ -22,6 +22,8 @@ const userApi = {
   getById: (id: string) => axiosClient.get<User, User>(`/users/${id}`),
   create: (data: TenantData) => axiosClient.post<User, User>('/users', data),
   update: (id: string, data: TenantData) => axiosClient.patch<User, User>(`/users/${id}`, data),
+  approve: (id: string) => axiosClient.patch<User, User>(`/users/${id}/approve`),
+  reject: (id: string) => axiosClient.delete<{ message: string }, { message: string }>(`/users/${id}/reject`),
   lock: (id: string) => axiosClient.delete<{ message: string; user: User }, { message: string; user: User }>(`/users/${id}`),
 };
 
