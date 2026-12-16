@@ -14,13 +14,16 @@ interface TenantBody {
   isActive?: boolean;
 }
 
-// GET /api/users?q=&status=&page=&limit=   (chu tro xem danh sach nguoi thue)
+// Moi thao tac chi tren nguoi thue cua chu tro dang dang nhap
+const tenantOf = (req: Request, id?: unknown) => ({ _id: id, role: 'tenant' as const, owner: req.user!._id });
+
+// GET /api/users?q=&status=&page=&limit=   (chu tro xem danh sach nguoi thue cua minh)
 export const getUsers = async (req: Request, res: Response) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   const status = req.query.status;
   const { page, limit, skip } = getPaging(req.query);
 
-  const filter: QueryFilter<IUser> = { role: 'tenant' };
+  const filter: QueryFilter<IUser> = { role: 'tenant', owner: req.user!._id };
   if (q) {
     const regex = new RegExp(escapeRegex(q), 'i');
     filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
@@ -43,7 +46,7 @@ export const getUsers = async (req: Request, res: Response) => {
 
 // GET /api/users/:id
 export const getUserById = async (req: Request, res: Response) => {
-  const user = await User.findOne({ _id: req.params.id, role: 'tenant' });
+  const user = await User.findOne(tenantOf(req, req.params.id));
   if (!user) throw new ApiError(404, 'Không tìm thấy người thuê');
   res.json(user);
 };
@@ -71,7 +74,7 @@ export const createUser = async (req: Request, res: Response) => {
   const existed = await User.findOne({ email: email!.toLowerCase() });
   if (existed) throw new ApiError(409, 'Email đã được sử dụng', { email: 'Email đã được sử dụng' });
 
-  const user = await User.create({ name, email, password, phone, idCard, role: 'tenant' });
+  const user = await User.create({ name, email, password, phone, idCard, role: 'tenant', owner: req.user!._id });
   res.status(201).json(user);
 };
 
@@ -81,7 +84,7 @@ export const updateUser = async (req: Request, res: Response) => {
   const errors = validateTenant(body, false);
   if (Object.keys(errors).length) throw new ApiError(400, 'Dữ liệu không hợp lệ', errors);
 
-  const user = await User.findOne({ _id: req.params.id, role: 'tenant' });
+  const user = await User.findOne(tenantOf(req, req.params.id));
   if (!user) throw new ApiError(404, 'Không tìm thấy người thuê');
 
   const { name, phone, idCard, isActive } = body;
@@ -104,7 +107,7 @@ export const updateUser = async (req: Request, res: Response) => {
 
 // PATCH /api/users/:id/approve  (chu tro duyet tai khoan nguoi thue tu dang ky)
 export const approveUser = async (req: Request, res: Response) => {
-  const user = await User.findOne({ _id: req.params.id, role: 'tenant' });
+  const user = await User.findOne(tenantOf(req, req.params.id));
   if (!user) throw new ApiError(404, 'Không tìm thấy người thuê');
   if (user.isApproved) throw new ApiError(400, 'Tài khoản này đã được duyệt');
 
@@ -115,7 +118,7 @@ export const approveUser = async (req: Request, res: Response) => {
 
 // DELETE /api/users/:id/reject  (tu choi -> xoa han, vi tai khoan chua duyet khong co hop dong hay hoa don nao)
 export const rejectUser = async (req: Request, res: Response) => {
-  const user = await User.findOne({ _id: req.params.id, role: 'tenant' });
+  const user = await User.findOne(tenantOf(req, req.params.id));
   if (!user) throw new ApiError(404, 'Không tìm thấy người thuê');
   if (user.isApproved) throw new ApiError(400, 'Chỉ từ chối được tài khoản đang chờ duyệt');
 
@@ -125,16 +128,15 @@ export const rejectUser = async (req: Request, res: Response) => {
 
 // DELETE /api/users/:id  -> chi khoa tai khoan, khong xoa han vi con lien quan hop dong, hoa don
 export const deleteUser = async (req: Request, res: Response) => {
-  const hasActiveContract = await Contract.exists({ tenant: req.params.id, status: 'active' });
+  const user = await User.findOne(tenantOf(req, req.params.id));
+  if (!user) throw new ApiError(404, 'Không tìm thấy người thuê');
+
+  const hasActiveContract = await Contract.exists({ tenant: user._id, status: 'active' });
   if (hasActiveContract) {
     throw new ApiError(400, 'Không thể khóa người thuê đang có hợp đồng hiệu lực');
   }
 
-  const user = await User.findOneAndUpdate(
-    { _id: req.params.id, role: 'tenant' },
-    { isActive: false },
-    { new: true }
-  );
-  if (!user) throw new ApiError(404, 'Không tìm thấy người thuê');
+  user.isActive = false;
+  await user.save();
   res.json({ message: 'Đã khóa tài khoản', user });
 };

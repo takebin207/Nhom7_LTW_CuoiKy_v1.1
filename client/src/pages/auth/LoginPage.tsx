@@ -4,7 +4,7 @@ import useAuth from '../../hooks/useAuth';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import { isEmail } from '../../utils/validate';
-import { isOwnerRole } from '../../utils/roles';
+import { homePath } from '../../utils/roles';
 import type { ApiError, FormErrors } from '../../types';
 
 interface LoginForm {
@@ -29,7 +29,7 @@ const LoginPage = () => {
     emailRef.current?.focus();
   }, []);
 
-  if (user) return <Navigate to={isOwnerRole(user.role) ? '/owner' : '/tenant'} replace />;
+  if (user) return <Navigate to={homePath(user.role)} replace />;
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -53,7 +53,7 @@ const LoginPage = () => {
     setServerError('');
     try {
       const me = await login(form.email, form.password);
-      const home = isOwnerRole(me.role) ? '/owner' : '/tenant';
+      const home = homePath(me.role);
       // quay lai trang dang muon vao truoc khi bi bat dang nhap
       const from = (location.state as { from?: string } | null)?.from;
       navigate(from || home, { replace: true });
@@ -71,7 +71,7 @@ const LoginPage = () => {
 
         {registeredEmail && !serverError && (
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
-            Đăng ký thành công. Bạn đăng nhập được sau khi chủ trọ duyệt tài khoản.
+            Đăng ký thành công. Bạn đăng nhập được sau khi tài khoản được duyệt.
           </p>
         )}
         {serverError && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30">{serverError}</p>}

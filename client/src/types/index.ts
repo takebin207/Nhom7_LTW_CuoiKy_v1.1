@@ -1,6 +1,7 @@
 // Kieu du lieu dung chung, moi thanh vien them kieu cua minh vao day (Room, Contract, Invoice...)
 
-export type Role = 'owner' | 'landlord' | 'tenant';
+// admin: quan tri vien, duyet tai khoan chu tro
+export type Role = 'admin' | 'owner' | 'landlord' | 'tenant';
 
 export interface User {
   _id: string;
@@ -10,7 +11,8 @@ export interface User {
   idCard?: string;
   role: Role;
   isActive: boolean;
-  isApproved?: boolean; // false = tu dang ky, dang cho chu tro duyet
+  isApproved?: boolean; // false = tu dang ky, dang cho duyet (nguoi thue: chu tro duyet, chu tro: admin duyet)
+  owner?: string; // nguoi thue thuoc chu tro nao
   createdAt: string;
   updatedAt: string;
 }

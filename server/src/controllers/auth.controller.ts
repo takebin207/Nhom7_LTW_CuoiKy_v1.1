@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
 import jwt, { type SignOptions } from 'jsonwebtoken';
+import { Types } from 'mongoose';
+import Building from '../models/Building.js';
 import User, { type UserDoc } from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 
@@ -8,6 +10,8 @@ interface RegisterBody {
   email?: string;
   password?: string;
   phone?: string;
+  role?: string; // 'tenant' (mac dinh) hoac 'owner'
+  building?: string; // nguoi thue chon nha tro muon vao
 }
 
 // payload chi co id va role, khong de email/password
@@ -25,21 +29,41 @@ const checkRegisterInput = ({ name, email, password, phone }: RegisterBody) => {
   return errors;
 };
 
-// POST /api/auth/register  -> chi tao tai khoan nguoi thue
+// Chu tro dang hoat dong cua mot day tro (de gan nguoi thue tu dang ky)
+const findActiveOwnerOfBuilding = async (buildingId: string) => {
+  if (!Types.ObjectId.isValid(buildingId)) return null;
+  const building = await Building.findById(buildingId).select('owner');
+  if (!building) return null;
+  return User.findOne({ _id: building.owner, role: 'owner', isActive: true, isApproved: true }).select('_id');
+};
+
+// POST /api/auth/register
+// - nguoi thue: chon nha tro, cho chu tro nha do duyet
+// - chu tro: cho quan tri vien duyet
 export const register = async (req: Request, res: Response) => {
   const body: RegisterBody = req.body || {};
+  const role = body.role === 'owner' ? 'owner' : 'tenant';
 
   const errors = checkRegisterInput(body);
+  let ownerId: Types.ObjectId | undefined;
+  if (role === 'tenant') {
+    const owner = body.building ? await findActiveOwnerOfBuilding(body.building) : null;
+    if (!owner) errors.building = 'Vui lòng chọn nhà trọ bạn muốn thuê';
+    else ownerId = owner._id;
+  }
   if (Object.keys(errors).length) throw new ApiError(400, 'Dữ liệu không hợp lệ', errors);
 
   const { name, email, password, phone } = body;
   const existed = await User.findOne({ email: email!.toLowerCase() });
   if (existed) throw new ApiError(409, 'Email đã được sử dụng', { email: 'Email đã được sử dụng' });
 
-  // tai khoan tu dang ky chua dang nhap duoc, phai cho chu tro duyet
-  const user = await User.create({ name, email, password, phone, role: 'tenant', isApproved: false });
+  // tai khoan tu dang ky chua dang nhap duoc cho toi khi duoc duyet
+  const user = await User.create({ name, email, password, phone, role, owner: ownerId, isApproved: false });
   res.status(201).json({
-    message: 'Đăng ký thành công. Tài khoản sẽ dùng được sau khi chủ trọ duyệt.',
+    message:
+      role === 'owner'
+        ? 'Đăng ký thành công. Tài khoản chủ trọ sẽ dùng được sau khi quản trị viên duyệt.'
+        : 'Đăng ký thành công. Tài khoản sẽ dùng được sau khi chủ trọ duyệt.',
     user,
   });
 };
@@ -54,7 +78,10 @@ export const login = async (req: Request, res: Response) => {
     throw new ApiError(401, 'Email hoặc mật khẩu không đúng');
   }
   if (!user.isActive) throw new ApiError(403, 'Tài khoản đã bị khóa');
-  if (!user.isApproved) throw new ApiError(403, 'Tài khoản đang chờ chủ trọ duyệt');
+  if (!user.isApproved) {
+    const approver = user.role === 'owner' ? 'quản trị viên' : 'chủ trọ';
+    throw new ApiError(403, `Tài khoản đang chờ ${approver} duyệt`);
+  }
 
   res.json({ token: signToken(user), user });
 };

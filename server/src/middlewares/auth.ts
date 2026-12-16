@@ -25,7 +25,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
   // lay lai user tu DB de chan tai khoan da bi khoa
   const user = await User.findById(payload.id);
   if (!user || !user.isActive) throw new ApiError(401, 'Tài khoản đã bị khóa hoặc không tồn tại');
-  if (!user.isApproved) throw new ApiError(401, 'Tài khoản đang chờ chủ trọ duyệt');
+  if (!user.isApproved) throw new ApiError(401, 'Tài khoản đang chờ duyệt');
 
   req.user = user;
   next();

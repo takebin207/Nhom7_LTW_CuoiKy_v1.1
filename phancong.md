@@ -149,6 +149,7 @@ Xem thiết kế chung (collection, API, route) trong [PLAN.md](PLAN.md).
 - **TV1 làm thêm – Thanh toán bằng mã QR:** chủ trọ nhập tài khoản ngân hàng ở trang Dãy trọ (`Building.bank`); hóa đơn chưa thu hiện mã VietQR (chuẩn NAPAS, tự tạo trong `utils/vietqr.ts`, có CRC16) để người thuê quét bằng app ngân hàng, số tiền và nội dung điền sẵn; file PDF hóa đơn in kèm mã QR. Chủ trọ vẫn tự bấm "Đã thu" sau khi kiểm tra tài khoản.
 - **TV1 sửa giúp phần TV6 (sau khi test bản demo):** gửi mail nhắc nợ báo "Lỗi server" khi chưa cấu hình SMTP → trả thông báo rõ ràng (503/502) và hiện link xem email thử; nhãn trục Y biểu đồ doanh thu bị lặp.
 - **TV1 sửa giúp phần TV3 – phân quyền hợp đồng:** 3 API hợp đồng chưa kiểm tra chủ trọ nên chủ trọ A xem, kết thúc và tạo được hợp đồng trên phòng của chủ trọ B. Đã giới hạn `GET /api/contracts` theo dãy trọ của chủ trọ đang đăng nhập; `PATCH /:id/end` và `POST /` trả 404 nếu phòng không thuộc dãy của mình.
+- **TV1 làm thêm – Nhiều chủ trọ:** thêm vai trò quản trị viên (`admin`) duyệt, khóa tài khoản chủ trọ (trang `/admin`); chủ trọ tự đăng ký ở `/register`; người thuê chọn nhà trọ khi đăng ký và chỉ chủ trọ nhà đó duyệt được; người thuê gắn với chủ trọ (`User.owner`) nên mỗi chủ trọ chỉ thấy, sửa, khóa, tạo hợp đồng với người thuê của mình. Có script `npm run migrate:multi-owner` chuyển dữ liệu cũ, không xóa gì.
 
 ## Việc chung (ai cũng làm)
 

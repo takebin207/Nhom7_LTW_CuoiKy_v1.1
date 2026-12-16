@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import Spinner from './common/Spinner';
 import type { Role } from '../types';
-import { isOwnerRole } from '../utils/roles';
+import { homePath } from '../utils/roles';
 
 // <Route element={<ProtectedRoute roles={['owner', 'landlord']} />}> ... </Route>
 const ProtectedRoute = ({ roles }: { roles?: Role[] }) => {
@@ -17,7 +17,7 @@ const ProtectedRoute = ({ roles }: { roles?: Role[] }) => {
   }
 
   if (roles && !roles.includes(user.role)) {
-    return <Navigate to={isOwnerRole(user.role) ? '/owner' : '/tenant'} replace />;
+    return <Navigate to={homePath(user.role)} replace />;
   }
 
   return <Outlet />;

@@ -27,6 +27,7 @@ const LANDLORD_MENU: MenuItem[] = [
 ];
 
 const MENUS: Record<Role, MenuItem[]> = {
+  admin: [{ to: '/admin', label: 'Chủ trọ', end: true }],
   owner: OWNER_MENU,
   landlord: LANDLORD_MENU,
   tenant: [
