@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
-import type { QueryFilter } from 'mongoose';
+import { Types, type QueryFilter } from 'mongoose';
+import Building from '../models/Building.js';
 import Contract, { type ContractStatus, type IContract } from '../models/Contract.js';
 import Room from '../models/Room.js';
 import User from '../models/User.js';
@@ -24,20 +25,34 @@ const populateContract = [
   { path: 'tenant', select: 'name email phone isActive' },
 ];
 
+// Id cac phong thuoc day tro cua chu tro dang dang nhap (co the loc them theo 1 day tro)
+const getOwnerRoomIds = async (ownerId: Types.ObjectId, buildingId?: string): Promise<Types.ObjectId[]> => {
+  const buildingFilter: Record<string, unknown> = { owner: ownerId };
+  if (buildingId) buildingFilter._id = buildingId;
+  const buildingIds = await Building.find(buildingFilter).distinct('_id');
+  return Room.find({ building: { $in: buildingIds } }).distinct('_id');
+};
+
+// Phong co thuoc day tro cua chu tro nay khong
+const isOwnerRoom = async (ownerId: Types.ObjectId, buildingId: Types.ObjectId) =>
+  Boolean(await Building.exists({ _id: buildingId, owner: ownerId }));
+
 // GET /api/contracts?status=&building=&q=&page=&limit=  (chu tro)
 export const getContracts = async (req: Request, res: Response) => {
   const { status, building } = req.query;
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   const { page, limit, skip } = getPaging(req.query);
 
-  const filter: QueryFilter<IContract> = {};
+  // Chi lay hop dong o cac phong thuoc day tro cua chu tro nay
+  const buildingId = typeof building === 'string' && building.trim() ? building.trim() : undefined;
+  if (buildingId && !Types.ObjectId.isValid(buildingId)) {
+    throw new ApiError(400, 'Mã dãy trọ không hợp lệ');
+  }
+  const roomIds = await getOwnerRoomIds(req.user!._id, buildingId);
+
+  const filter: QueryFilter<IContract> = { room: { $in: roomIds } };
   if (status === 'active' || status === 'ended') {
     filter.status = status as ContractStatus;
-  }
-
-  if (typeof building === 'string' && building.trim()) {
-    const roomIds = await Room.find({ building: building.trim() }).distinct('_id');
-    filter.room = { $in: roomIds };
   }
 
   if (q) {
@@ -102,7 +117,9 @@ export const createContract = async (req: Request, res: Response) => {
   }
 
   const roomDoc = await Room.findById(room);
-  if (!roomDoc) throw new ApiError(404, 'Không tìm thấy phòng');
+  if (!roomDoc || !(await isOwnerRoom(req.user!._id, roomDoc.building))) {
+    throw new ApiError(404, 'Không tìm thấy phòng');
+  }
   if (roomDoc.status === 'repairing') {
     throw new ApiError(400, 'Phòng đang sửa chữa, không thể tạo hợp đồng', {
       room: 'Phòng đang sửa chữa',
@@ -157,7 +174,11 @@ export const createContract = async (req: Request, res: Response) => {
 // PATCH /api/contracts/:id/end  (chu tro ket thuc hop dong)
 export const endContract = async (req: Request, res: Response) => {
   const contract = await Contract.findById(req.params.id);
-  if (!contract) throw new ApiError(404, 'Không tìm thấy hợp đồng');
+  // Hop dong cua chu tro khac cung bao 404 de khong lo la hop dong do co ton tai
+  const roomDoc = contract ? await Room.findById(contract.room).select('building') : null;
+  if (!contract || !roomDoc || !(await isOwnerRoom(req.user!._id, roomDoc.building))) {
+    throw new ApiError(404, 'Không tìm thấy hợp đồng');
+  }
 
   if (contract.status === 'ended') {
     throw new ApiError(400, 'Hợp đồng này đã kết thúc trước đó');
