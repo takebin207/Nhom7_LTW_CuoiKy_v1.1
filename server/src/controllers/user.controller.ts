@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import type { RootFilterQuery } from 'mongoose';
+import type { QueryFilter } from 'mongoose';
 import User, { type IUser } from '../models/User.js';
 import Contract from '../models/Contract.js';
 import ApiError from '../utils/ApiError.js';
@@ -20,7 +20,7 @@ export const getUsers = async (req: Request, res: Response) => {
   const status = req.query.status;
   const { page, limit, skip } = getPaging(req.query);
 
-  const filter: RootFilterQuery<IUser> = { role: 'tenant' };
+  const filter: QueryFilter<IUser> = { role: 'tenant' };
   if (q) {
     const regex = new RegExp(escapeRegex(q), 'i');
     filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
