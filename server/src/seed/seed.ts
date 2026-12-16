@@ -56,6 +56,7 @@ const seedUsers = async () => {
       phone: `09120000${String(i).padStart(2, '0')}`,
       idCard: `0012030000${String(i).padStart(2, '0')}`,
       role: 'tenant',
+      owner: owner._id,
     });
     tenants.push(tenant);
   }
@@ -68,11 +69,30 @@ const seedUsers = async () => {
       password: randomPassword(),
       phone: `09130000${String(i).padStart(2, '0')}`,
       role: 'tenant',
+      owner: owner._id,
       isApproved: false,
     });
   }
 
-  console.log(`- users: 1 chu tro (${ownerEmail}), ${tenants.length} nguoi thue (${tenantEmail}), 2 cho duyet`);
+  // 1 chu tro tu dang ky dang cho quan tri vien duyet
+  await User.create({
+    name: 'Trịnh Văn Nam',
+    email: 'chutro.moi@example.com',
+    password: randomPassword(),
+    phone: '0914000000',
+    role: 'owner',
+    isApproved: false,
+  });
+
+  // Quan tri vien (duyet chu tro moi), chi tao khi co SEED_ADMIN_* trong .env
+  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD?.trim();
+  if (adminEmail && adminPassword) {
+    await User.create({ name: 'Quản trị viên', email: adminEmail, password: adminPassword, role: 'admin' });
+  }
+
+  console.log(`- users: 1 chu tro (${ownerEmail}), ${tenants.length} nguoi thue (${tenantEmail}), 2 nguoi thue + 1 chu tro cho duyet`);
+  console.log(adminEmail && adminPassword ? `- admin: ${adminEmail}` : '- admin: bo qua (chua dat SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD)');
   return { owner, tenants };
 };
 
