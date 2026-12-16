@@ -21,7 +21,7 @@ const populateContract = [
     path: 'room',
     populate: { path: 'building', select: 'name address elecPrice waterPrice serviceFee' },
   },
-  { path: 'tenant', select: 'name email phone idCard isActive' },
+  { path: 'tenant', select: 'name email phone isActive' },
 ];
 
 // GET /api/contracts?status=&building=&q=&page=&limit=  (chu tro)
