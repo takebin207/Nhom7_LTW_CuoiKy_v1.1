@@ -389,7 +389,22 @@ const seedInvoices = async (contracts: ContractDoc[]) => {
 
 const run = async () => {
   await mongoose.connect(process.env.MONGO_URI as string);
-  console.log('Dang seed du lieu...');
+
+  // Seed xoa sach du lieu cu. Database dang co nguoi dung thi bat buoc them --force,
+  // tranh chay nham len database that (vd quen doi ten database trong .env)
+  const dbName = mongoose.connection.db?.databaseName;
+  const userCount = await User.countDocuments();
+  if (userCount > 0 && !process.argv.includes('--force')) {
+    console.error(
+      `Database "${dbName}" dang co ${userCount} tai khoan. Seed se XOA TOAN BO du lieu.\n` +
+        'Nen sao luu truoc: npm run backup\n' +
+        'Neu chac chan muon xoa va tao lai: npm run seed -- --force'
+    );
+    await mongoose.disconnect();
+    process.exit(1);
+  }
+
+  console.log(`Dang seed du lieu vao database "${dbName}"...`);
 
   const { owner, tenants } = await seedUsers();
   const { rooms } = await seedTV2(owner);

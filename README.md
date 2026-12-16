@@ -54,6 +54,18 @@ Client gọi API qua proxy `/api` của Vite nên không cần cấu hình CORS 
 
 Seed tạo thêm 9 người thuê mẫu (`thue2@example.com`…) có mật khẩu ngẫu nhiên, không đăng nhập được, chỉ để có dữ liệu cho các phòng; và 2 tài khoản đang chờ duyệt để thử chức năng duyệt.
 
+## Sao lưu và khôi phục dữ liệu
+
+Seed **xóa toàn bộ** dữ liệu cũ rồi tạo lại, nên nếu database đã có tài khoản thì `npm run seed` sẽ dừng và nhắc sao lưu trước. Chạy trong thư mục `server`:
+
+```bash
+npm run backup                              # xuất mọi collection ra server/backups/<db>-<thời gian>/
+npm run seed -- --force                     # chắc chắn muốn xóa và tạo lại dữ liệu mẫu
+npm run restore -- backups/<thư mục> --force  # ghi đè database bằng bản sao lưu
+```
+
+Bản sao lưu dùng định dạng EJSON nên giữ nguyên ObjectId và ngày tháng. Thư mục `server/backups/` không đưa lên git vì chứa dữ liệu cá nhân (CCCD, số điện thoại), nên chép sang nơi an toàn khác.
+
 ## Biến môi trường (server/.env)
 
 | Biến | Ý nghĩa |
@@ -71,6 +83,6 @@ Seed tạo thêm 9 người thuê mẫu (`thue2@example.com`…) có mật khẩ
 ## Deploy
 
 - Server: Render (Root Directory `server`, Build `npm install && npm run build`, Start `npm start`, khai báo các biến môi trường ở trên).
-- Database: MongoDB Atlas, lấy chuỗi kết nối gán vào `MONGO_URI`, chạy `npm run seed` một lần. Network Access phải mở `0.0.0.0/0` vì Render không có IP cố định.
+- Database: MongoDB Atlas, lấy chuỗi kết nối gán vào `MONGO_URI`, chạy `npm run seed` một lần (sau đó muốn seed lại phải sao lưu và thêm `--force`). Network Access phải mở `0.0.0.0/0` vì Render không có IP cố định.
 - Database `nhatro` trên Atlas là dữ liệu của bản demo. Khi dev, mỗi người đổi tên database trong `.env` của mình (ví dụ `/nhatro_huy`) để chạy seed không xóa mất dữ liệu demo.
 - Client: Vercel (Root Directory `client`), đặt `VITE_API_URL=https://<server>.onrender.com/api`. File `vercel.json` đã cấu hình để F5 không bị 404.
