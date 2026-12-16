@@ -16,6 +16,8 @@ export interface RegisterData {
   email: string;
   phone: string;
   password: string;
+  role: 'tenant' | 'owner';
+  building?: string; // nguoi thue chon nha tro muon vao
 }
 
 const authApi = {
