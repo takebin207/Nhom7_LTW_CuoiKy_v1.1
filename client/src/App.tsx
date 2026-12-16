@@ -29,6 +29,7 @@ import TenantRepairsPage from './pages/tenant/RepairsPage';
 import RepairFormPage from './pages/tenant/RepairFormPage';
 import MyInvoicesPage from './pages/tenant/MyInvoicesPage';
 import MyInvoiceDetailPage from './pages/tenant/MyInvoiceDetailPage';
+import OwnersPage from './pages/admin/OwnersPage';
 
 // Cac trang <ComingSoon /> la cho trong, thanh vien phu trach thay bang trang that
 const App = () => (
@@ -62,6 +63,13 @@ const App = () => (
           <Route path="repairs" element={<OwnerRepairsPage />} />
           <Route path="invoices" element={<InvoicesPage />} />
           <Route path="invoices/:id" element={<InvoiceDetailPage />} />
+        </Route>
+      </Route>
+
+      {/* Quan tri vien: duyet chu tro */}
+      <Route path="admin" element={<ProtectedRoute roles={['admin']} />}>
+        <Route element={<DashboardLayout />}>
+          <Route index element={<OwnersPage />} />
         </Route>
       </Route>
 
