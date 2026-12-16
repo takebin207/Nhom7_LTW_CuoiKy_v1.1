@@ -33,7 +33,8 @@ export const getUsers = async (req: Request, res: Response) => {
   if (status === 'pending') filter.isApproved = false;
 
   const [items, total] = await Promise.all([
-    User.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+    // Danh sach khong tra CCCD, chi trang sua nguoi thue moi can
+    User.find(filter).select('-idCard').sort({ createdAt: -1 }).skip(skip).limit(limit),
     User.countDocuments(filter),
   ]);
 

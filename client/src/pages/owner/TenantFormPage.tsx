@@ -9,6 +9,7 @@ import ErrorMessage from '../../components/common/ErrorMessage';
 import { useAppDispatch } from '../../store/hooks';
 import { addToast } from '../../store/toastSlice';
 import { isEmail, isIdCard, isPhone } from '../../utils/validate';
+import { maskIdCard } from '../../utils/format';
 import type { ApiError, FormErrors } from '../../types';
 
 const emptyForm = { name: '', email: '', phone: '', idCard: '', password: '' };
@@ -25,6 +26,8 @@ const TenantFormPage = () => {
   const [loading, setLoading] = useState(isEdit);
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [saving, setSaving] = useState(false);
+  // CCCD da luu chi hien 4 so cuoi; bam 'Nhap lai' moi sua duoc
+  const [idCardLocked, setIdCardLocked] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -33,7 +36,9 @@ const TenantFormPage = () => {
     userApi
       .getById(id)
       .then((u) => {
-        if (!ignore) setForm({ ...emptyForm, name: u.name, email: u.email, phone: u.phone || '', idCard: u.idCard || '' });
+        if (ignore) return;
+        setForm({ ...emptyForm, name: u.name, email: u.email, phone: u.phone || '', idCard: u.idCard || '' });
+        setIdCardLocked(Boolean(u.idCard));
       })
       .catch((err: ApiError) => {
         if (!ignore) setLoadError(err);
@@ -59,7 +64,7 @@ const TenantFormPage = () => {
     if (!isEdit && !isEmail(form.email)) errs.email = 'Email không hợp lệ';
     if (!isEdit && form.password.length < 6) errs.password = 'Mật khẩu tối thiểu 6 ký tự';
     if (form.phone && !isPhone(form.phone)) errs.phone = 'Số điện thoại gồm 10 số, bắt đầu bằng 0';
-    if (form.idCard && !isIdCard(form.idCard)) errs.idCard = 'CCCD gồm 12 chữ số';
+    if (!idCardLocked && form.idCard && !isIdCard(form.idCard)) errs.idCard = 'CCCD gồm 12 chữ số';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -72,7 +77,7 @@ const TenantFormPage = () => {
     try {
       if (id) {
         const { name, phone, idCard } = form;
-        await userApi.update(id, { name, phone, idCard });
+        await userApi.update(id, idCardLocked ? { name, phone } : { name, phone, idCard });
         dispatch(addToast('Đã cập nhật người thuê'));
       } else {
         await userApi.create(form);
@@ -99,7 +104,23 @@ const TenantFormPage = () => {
         <Input label="Họ tên *" name="name" value={form.name} onChange={handleChange} error={errors.name} />
         <Input label="Email *" name="email" type="email" value={form.email} onChange={handleChange} error={errors.email} disabled={isEdit} />
         <Input label="Số điện thoại" name="phone" value={form.phone} onChange={handleChange} error={errors.phone} />
-        <Input label="Số CCCD" name="idCard" value={form.idCard} onChange={handleChange} error={errors.idCard} />
+        {idCardLocked ? (
+          <div>
+            <Input label="Số CCCD" value={maskIdCard(form.idCard)} disabled />
+            <button
+              type="button"
+              className="mt-1 text-sm text-brand-600 hover:underline"
+              onClick={() => {
+                setIdCardLocked(false);
+                setForm((prev) => ({ ...prev, idCard: '' }));
+              }}
+            >
+              Nhập lại CCCD
+            </button>
+          </div>
+        ) : (
+          <Input label="Số CCCD" name="idCard" value={form.idCard} onChange={handleChange} error={errors.idCard} />
+        )}
         {!isEdit && (
           <Input label="Mật khẩu *" name="password" type="password" value={form.password} onChange={handleChange} error={errors.password} />
         )}

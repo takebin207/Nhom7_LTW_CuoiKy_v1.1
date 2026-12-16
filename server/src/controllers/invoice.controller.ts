@@ -39,7 +39,7 @@ const populateInvoice = [
     select: 'code floor area building',
     populate: { path: 'building', select: 'name address owner elecPrice waterPrice serviceFee elecTiers bank' },
   },
-  { path: 'tenant', select: 'name email phone idCard' },
+  { path: 'tenant', select: 'name email phone' },
   { path: 'contract', select: 'startDate endDate rentPrice deposit status' },
 ];
 

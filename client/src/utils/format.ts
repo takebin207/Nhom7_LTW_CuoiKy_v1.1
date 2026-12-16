@@ -20,3 +20,10 @@ export const getUploadUrl = (filePath: string) => {
   const serverOrigin = apiUrl.endsWith('/api') ? apiUrl.slice(0, -4) : apiUrl;
   return `${serverOrigin}${filePath}`;
 };
+
+// Che so CCCD, chi de lo 4 so cuoi: '001203000012' -> '********0012'
+export const maskIdCard = (idCard?: string) => {
+  if (!idCard) return '';
+  if (idCard.length <= 4) return idCard;
+  return '*'.repeat(idCard.length - 4) + idCard.slice(-4);
+};
