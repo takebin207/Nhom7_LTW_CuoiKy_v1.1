@@ -9,6 +9,8 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "seed": "tsx src/seed/seed.ts",
+    "backup": "tsx src/scripts/backup.ts",
+    "restore": "tsx src/scripts/restore.ts",
     "migrate:legacy": "node --import tsx src/scripts/migrateLegacyData.js",
     "type-check": "tsc --noEmit"
   },
