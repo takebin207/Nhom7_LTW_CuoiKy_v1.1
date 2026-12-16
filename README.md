@@ -46,13 +46,28 @@ Client gọi API qua proxy `/api` của Vite nên không cần cấu hình CORS 
 
 ## Tài khoản
 
-- **Chủ trọ:** tạo bằng `npm run seed`, email và mật khẩu lấy từ các biến `SEED_OWNER_*` trong `server/.env`. Repo để công khai nên không ghi mật khẩu vào code hay README; ai cần tài khoản thì hỏi trưởng nhóm.
+Web dùng được cho **nhiều chủ trọ**: mỗi chủ trọ chỉ thấy dãy trọ, phòng, người thuê, hợp đồng, hóa đơn của mình.
+
+- **Quản trị viên:** tạo bằng seed hoặc `npm run migrate:multi-owner`, email và mật khẩu lấy từ `SEED_ADMIN_*` trong `server/.env`. Vào trang **Chủ trọ** để duyệt, từ chối, khóa hoặc mở khóa tài khoản chủ trọ. Quản trị viên không xem được dữ liệu nhà trọ của ai.
+- **Chủ trọ:** tự đăng ký ở `/register` (chọn "Tôi là chủ trọ"), chờ quản trị viên duyệt. Tài khoản chủ trọ mẫu do seed tạo từ `SEED_OWNER_*`.
 - **Người thuê:** có 2 cách
-  1. Tự đăng ký ở trang `/register`. Tài khoản ở trạng thái **chờ duyệt**, chưa đăng nhập được. Chủ trọ vào **Người thuê**, lọc "Chờ duyệt", tìm theo email người thuê đã đăng ký rồi bấm **Duyệt** (hoặc **Từ chối** để xóa).
+  1. Tự đăng ký ở `/register`, chọn **nhà trọ** mình thuê. Tài khoản chờ **chủ trọ của nhà đó** duyệt (Người thuê → lọc "Chờ duyệt" → **Duyệt** hoặc **Từ chối**).
   2. Chủ trọ tạo trực tiếp ở **Người thuê → Thêm người thuê** (dùng được ngay).
 - **Khách:** không cần đăng nhập, xem phòng trống và gửi liên hệ.
 
-Seed tạo thêm 9 người thuê mẫu (`thue2@example.com`…) có mật khẩu ngẫu nhiên, không đăng nhập được, chỉ để có dữ liệu cho các phòng; và 2 tài khoản đang chờ duyệt để thử chức năng duyệt.
+Repo để công khai nên không ghi mật khẩu vào code hay README; ai cần tài khoản thì hỏi trưởng nhóm.
+
+Seed tạo thêm 9 người thuê mẫu (`thue2@example.com`…) có mật khẩu ngẫu nhiên, không đăng nhập được, chỉ để có dữ liệu cho các phòng; 2 người thuê và 1 chủ trọ (`chutro.moi@example.com`) đang chờ duyệt để thử chức năng duyệt.
+
+### Chuyển database cũ (1 chủ trọ) sang nhiều chủ trọ
+
+Không xóa dữ liệu: gắn người thuê chưa có chủ trọ theo hợp đồng của họ (chưa có hợp đồng thì gắn cho chủ trọ duy nhất), tạo quản trị viên từ `SEED_ADMIN_*` nếu chưa có.
+
+```bash
+npm run backup                          # sao lưu trước cho chắc
+npm run migrate:multi-owner             # chạy thử, chỉ in ra sẽ đổi gì
+npm run migrate:multi-owner -- --force  # ghi vào database
+```
 
 ## Sao lưu và khôi phục dữ liệu
 
@@ -78,6 +93,7 @@ Bản sao lưu dùng định dạng EJSON nên giữ nguyên ObjectId và ngày 
 | SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS | Gửi email nhắc nợ (không bắt buộc). Bỏ trống khi dev thì mail vào hộp thư thử Ethereal |
 | SEED_OWNER_NAME, SEED_OWNER_EMAIL, SEED_OWNER_PASSWORD | Tài khoản chủ trọ do `npm run seed` tạo (bắt buộc khi chạy seed) |
 | SEED_TENANT_EMAIL, SEED_TENANT_PASSWORD | Tài khoản người thuê có hợp đồng, hóa đơn mẫu (bắt buộc khi chạy seed) |
+| SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD | Tài khoản quản trị viên duyệt chủ trọ (không bắt buộc khi seed, cần cho `migrate:multi-owner`) |
 | SEED_BANK_BIN, SEED_BANK_ACCOUNT, SEED_BANK_NAME | Tài khoản nhận tiền QR gắn vào dãy trọ đầu tiên (không bắt buộc) |
 
 ## Deploy
