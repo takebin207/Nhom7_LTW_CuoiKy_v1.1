@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { Types, type RootFilterQuery } from 'mongoose';
+import { Types, type QueryFilter } from 'mongoose';
 import Building from '../models/Building.js';
 import Room, { type IRoom, type RoomStatus } from '../models/Room.js';
 import ApiError from '../utils/ApiError.js';
@@ -31,7 +31,7 @@ const parseStatuses = (value: unknown): RoomStatus[] | undefined => {
 
 export const getRooms = async (req: Request, res: Response) => {
   const { page, limit, skip } = getPaging(req.query);
-  const filter: RootFilterQuery<IRoom> = {};
+  const filter: QueryFilter<IRoom> = {};
 
   if (req.user && ['owner', 'landlord'].includes(req.user.role)) {
     const ownerBuildings = await Building.find({ owner: req.user._id }).select('_id');

@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
-import { Types, type RootFilterQuery } from 'mongoose';
+import { Types, type QueryFilter } from 'mongoose';
 import Building, { type IBuilding } from '../models/Building.js';
-import Contract from '../models/Contract.js';
+import Contract, { type IContract } from '../models/Contract.js';
 import Invoice, { type IInvoice, type InvoiceStatus } from '../models/Invoice.js';
 import Reading from '../models/Reading.js';
 import Room from '../models/Room.js';
@@ -20,7 +20,10 @@ const getMonthRange = (month: string) => {
 };
 
 // Chon hop dong co hieu luc trong thang can xuat hoa don (bao gom hop dong da ket thuc trong thang do)
-const contractForMonthFilter = (roomFilter: Types.ObjectId | { $in: Types.ObjectId[] }, month: string) => {
+const contractForMonthFilter = (
+  roomFilter: Types.ObjectId | { $in: Types.ObjectId[] },
+  month: string,
+): QueryFilter<IContract> => {
   const { monthStart, monthEnd } = getMonthRange(month);
   return {
     room: roomFilter,
@@ -245,7 +248,7 @@ export const generateInvoices = async (req: Request, res: Response) => {
 // GET /api/invoices?month=&status=&building=&q=&page=&limit=
 export const getInvoices = async (req: Request, res: Response) => {
   const { page, limit, skip } = getPaging(req.query);
-  const filter: RootFilterQuery<IInvoice> = {};
+  const filter: QueryFilter<IInvoice> = {};
 
   if (typeof req.query.month === 'string' && req.query.month.trim()) {
     const month = req.query.month.trim();

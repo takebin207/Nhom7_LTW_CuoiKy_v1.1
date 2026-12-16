@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import type { Request, Response } from 'express';
-import { Types, type RootFilterQuery } from 'mongoose';
+import { Types, type QueryFilter } from 'mongoose';
 import Building from '../models/Building.js';
 import Contract from '../models/Contract.js';
 import Room from '../models/Room.js';
@@ -38,7 +38,7 @@ const cleanupUploadedFiles = (files?: Express.Multer.File[]) => {
 // GET /api/repair-requests?status=&page=&limit=
 export const getRepairRequests = async (req: Request, res: Response) => {
   const { page, limit, skip } = getPaging(req.query);
-  const filter: RootFilterQuery<IRepairRequest> = {};
+  const filter: QueryFilter<IRepairRequest> = {};
 
   if (req.user!.role === 'tenant') {
     filter.tenant = req.user!._id;

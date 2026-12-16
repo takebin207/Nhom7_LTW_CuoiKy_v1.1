@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import type { RootFilterQuery } from 'mongoose';
+import type { QueryFilter } from 'mongoose';
 import Contract, { type ContractStatus, type IContract } from '../models/Contract.js';
 import Room from '../models/Room.js';
 import User from '../models/User.js';
@@ -30,7 +30,7 @@ export const getContracts = async (req: Request, res: Response) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   const { page, limit, skip } = getPaging(req.query);
 
-  const filter: RootFilterQuery<IContract> = {};
+  const filter: QueryFilter<IContract> = {};
   if (status === 'active' || status === 'ended') {
     filter.status = status as ContractStatus;
   }
