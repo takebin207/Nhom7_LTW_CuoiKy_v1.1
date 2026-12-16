@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import Building from '../models/Building.js';
 import Room from '../models/Room.js';
+import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 
 const validateBuilding = (body: {
@@ -41,6 +42,13 @@ const validateBuilding = (body: {
     }
   }
   return errors;
+};
+
+// GET /api/buildings/public  (khong can dang nhap) - danh sach nha tro de nguoi thue chon khi dang ky
+export const getPublicBuildings = async (_req: Request, res: Response) => {
+  const ownerIds = await User.find({ role: 'owner', isActive: true, isApproved: true }).distinct('_id');
+  const items = await Building.find({ owner: { $in: ownerIds } }).select('name address').sort({ name: 1 });
+  res.json(items);
 };
 
 export const getBuildings = async (req: Request, res: Response) => {
