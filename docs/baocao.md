@@ -180,6 +180,8 @@ users ─┬─< buildings ──< rooms ──< contracts >── users (tenant
 
 ## f. Triển khai và hướng dẫn chạy — *TV1 viết*
 
+### f.1. Môi trường triển khai
+
 | Phần | Nền tảng | Ghi chú |
 |---|---|---|
 | Client | Vercel | Tự deploy khi `main` thay đổi; tên miền riêng nhatro.takebin.xyz |
@@ -189,9 +191,44 @@ users ─┬─< buildings ──< rooms ──< contracts >── users (tenant
 
 > Chép phần "Cài đặt và chạy" + bảng biến môi trường từ [README.md](../README.md).
 
-**Hạn chế đã biết:** ảnh sửa chữa lưu trên ổ đĩa server nên mất khi Render khởi động lại; email nhắc nợ cần cấu hình SMTP; thanh toán QR chưa tự xác nhận, chủ trọ bấm "Đã thu"; gói Atlas miễn phí không có sao lưu tự động.
-
 > [Ảnh: GitHub Actions chạy xanh] `docs/img/ci.png` · [Ảnh: Render "Live"] `docs/img/render.png`
+
+### f.2. Hạn chế và hướng phát triển — *TV1*
+
+**Đã phát hiện và khắc phục khi kiểm thử trước khi nộp**
+
+| Vấn đề | Cách khắc phục |
+|---|---|
+| Chủ trọ này xem, kết thúc, tạo được hợp đồng trên phòng của chủ trọ khác (API hợp đồng không kiểm tra chủ sở hữu) | Lọc hợp đồng theo dãy trọ của người đang đăng nhập; thao tác trên phòng của người khác trả 404 (PR #17) |
+| Driver MongoDB có 2 lỗ hổng mức nghiêm trọng (`npm audit`) | Nâng mongoose 8 → 9, sửa các chỗ đổi kiểu dữ liệu (PR #15) |
+| API danh sách người thuê, hóa đơn, hợp đồng trả kèm số CCCD | Bỏ CCCD khỏi các API này; form sửa chỉ hiện 4 số cuối (PR #16) |
+| Chạy `npm run seed` nhầm sẽ xóa toàn bộ dữ liệu thật | Seed dừng lại nếu database đã có dữ liệu; thêm lệnh sao lưu / khôi phục (PR #14) |
+| Hệ thống chỉ dùng được cho 1 chủ trọ | Thêm vai trò quản trị viên, chủ trọ tự đăng ký chờ duyệt, người thuê gắn với chủ trọ (PR #18) |
+
+Sau khi sửa, nhóm chạy kiểm thử API trên database riêng: 119 trường hợp (đủ 3 vai trò, cả các thao tác bị cấm) đều đạt.
+
+**Hạn chế còn lại**
+
+| # | Hạn chế | Ảnh hưởng | Hướng khắc phục |
+|---|---|---|---|
+| 1 | Ảnh yêu cầu sửa chữa lưu trên ổ đĩa server | Gói Render miễn phí xóa file mỗi lần deploy hoặc khởi động lại → mất ảnh | Lưu ảnh lên dịch vụ lưu trữ (Cloudinary, S3), database chỉ giữ đường dẫn |
+| 2 | Chưa có chức năng quên mật khẩu; chủ trọ không đặt lại được mật khẩu cho người thuê | Người dùng quên mật khẩu không tự lấy lại được | Gửi email đặt lại mật khẩu bằng mã dùng một lần có hạn 15 phút; cho chủ trọ cấp mật khẩu tạm |
+| 3 | Sao lưu phải chạy tay (`npm run backup`); gói Atlas M0 không tự sao lưu | Quên sao lưu thì có thể mất dữ liệu | Lập lịch sao lưu hằng ngày (GitHub Actions) lưu vào nơi riêng tư, hoặc nâng gói Atlas có sao lưu tự động |
+| 4 | Server gói miễn phí ngủ sau 15 phút không có truy cập | Lần mở đầu tiên chờ khoảng 50 giây | Dùng gói trả phí khi đưa vào sử dụng thật |
+| 5 | Email nhắc nợ cần cấu hình SMTP và do chủ trọ bấm gửi từng phòng | Chưa nhắc nợ tự động | Dùng dịch vụ gửi mail (Brevo, SendGrid), tự gửi khi hóa đơn quá hạn |
+| 6 | Thanh toán QR chưa tự xác nhận | Chủ trọ phải kiểm tra tài khoản rồi bấm "Đã thu" | Nhận thông báo giao dịch qua webhook của dịch vụ đối soát ngân hàng, khớp theo nội dung chuyển khoản |
+| 7 | Lưu CCCD, số điện thoại nhưng chưa có chính sách bảo mật và bước xin đồng ý; CCCD chưa được mã hóa trong database | Chưa đáp ứng đủ Nghị định 13/2023 về bảo vệ dữ liệu cá nhân | Thêm điều khoản và ô đồng ý khi đăng ký, mã hóa trường CCCD, cho xóa dữ liệu khi người thuê trả phòng |
+| 8 | API phòng công khai trả cả thông tin dãy trọ, gồm tài khoản nhận tiền của chủ trọ | Khách chưa đăng nhập xem được số tài khoản qua API (giao diện không hiển thị) | Chỉ trả các trường cần cho khách (tên, địa chỉ, đơn giá) |
+| 9 | Quản trị viên chưa xóa được chủ trọ đã duyệt, chưa có nhật ký thao tác; người thuê không chuyển được sang chủ trọ khác | Khó xử lý tài khoản rác và tra cứu ai đã sửa gì | Thêm xóa mềm, bảng nhật ký thao tác, chức năng chuyển người thuê |
+| 10 | Kiểm thử tự động mới phủ phần tính tiền và mã QR; bộ kiểm thử API 119 trường hợp đang chạy bằng script riêng, chưa chạy trong CI | Lỗi ở phần khác có thể lọt khi sửa code | Đưa kiểm thử API vào CI (Supertest + database tạm trong bộ nhớ), thêm kiểm thử giao diện (Playwright) |
+
+**Hướng phát triển chức năng**
+
+- Tự phát hành hóa đơn vào đầu tháng và gửi thông báo cho người thuê (email, Zalo).
+- Một phòng có nhiều người ở: hợp đồng có người đại diện và danh sách người ở cùng.
+- Hợp đồng điện tử: ký online, gia hạn, nhắc trước khi hết hạn.
+- Ứng dụng cho điện thoại (PWA) để người thuê chụp ảnh sự cố, xem hóa đơn nhanh hơn.
+- Xuất báo cáo doanh thu, công nợ ra Excel.
 
 ---
 
