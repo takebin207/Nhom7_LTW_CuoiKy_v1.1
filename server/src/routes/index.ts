@@ -9,6 +9,7 @@ import contractRoutes from './contracts.routes.js';
 import readingRoutes from './readings.routes.js';
 import repairRoutes from './repairRequests.routes.js';
 import invoiceRoutes from './invoices.routes.js';
+import adminRoutes from './admin.routes.js';
 
 const router = Router();
 
@@ -22,5 +23,6 @@ router.use('/stats', statsRoutes);
 router.use('/readings', readingRoutes);
 router.use('/repair-requests', repairRoutes);
 router.use('/invoices', invoiceRoutes);
+router.use('/admin', adminRoutes);
 
 export default router;
