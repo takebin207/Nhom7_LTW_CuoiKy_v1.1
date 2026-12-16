@@ -1,7 +1,8 @@
-import { Schema, model, type HydratedDocument, type Model } from 'mongoose';
+import { Schema, model, type HydratedDocument, type Model, type Types } from 'mongoose';
 import bcrypt from 'bcryptjs';
 
-export type Role = 'owner' | 'landlord' | 'tenant';
+// admin: quan tri vien, duyet tai khoan chu tro moi dang ky
+export type Role = 'admin' | 'owner' | 'landlord' | 'tenant';
 
 export interface IUser {
   name: string;
@@ -11,7 +12,8 @@ export interface IUser {
   idCard?: string; // CCCD, nguoi thue moi can
   role: Role;
   isActive: boolean;
-  isApproved: boolean; // nguoi thue tu dang ky phai cho chu tro duyet
+  isApproved: boolean; // nguoi thue tu dang ky cho chu tro duyet, chu tro tu dang ky cho admin duyet
+  owner?: Types.ObjectId; // nguoi thue thuoc chu tro nao (chi role tenant)
 }
 
 interface IUserMethods {
@@ -35,10 +37,11 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
     password: { type: String, required: true, minlength: 6, select: false },
     phone: { type: String, trim: true, match: [/^0\d{9}$/, 'Số điện thoại phải gồm 10 số, bắt đầu bằng 0'] },
     idCard: { type: String, trim: true },
-    role: { type: String, enum: ['owner', 'landlord', 'tenant'], default: 'tenant' },
+    role: { type: String, enum: ['admin', 'owner', 'landlord', 'tenant'], default: 'tenant' },
     isActive: { type: Boolean, default: true },
     // mac dinh true de tai khoan cu va tai khoan chu tro tao khong bi anh huong; chi dang ky moi la false
     isApproved: { type: Boolean, default: true },
+    owner: { type: Schema.Types.ObjectId, ref: 'User', index: true },
   },
   { timestamps: true }
 );

@@ -59,6 +59,7 @@ export const getContracts = async (req: Request, res: Response) => {
     const regex = new RegExp(escapeRegex(q), 'i');
     const tenantIds = await User.find({
       role: 'tenant',
+      owner: req.user!._id,
       $or: [{ name: regex }, { email: regex }, { phone: regex }],
     }).distinct('_id');
     filter.tenant = { $in: tenantIds };
@@ -133,7 +134,7 @@ export const createContract = async (req: Request, res: Response) => {
     });
   }
 
-  const tenantDoc = await User.findOne({ _id: tenant, role: 'tenant' });
+  const tenantDoc = await User.findOne({ _id: tenant, role: 'tenant', owner: req.user!._id });
   if (!tenantDoc) throw new ApiError(404, 'Không tìm thấy người thuê');
   if (!tenantDoc.isActive) {
     throw new ApiError(400, 'Tài khoản người thuê đang bị khóa', {
